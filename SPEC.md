@@ -9,6 +9,32 @@ to. The bound column is the whole configuration: the target table comes from
 `attributes.LogicalName`, the record's own parent from `raw[0]`, and the record's
 own id from `mode.contextInfo.entityId`.
 
+## Measured — the 0.3.5 probe (for 0.4.0: choose the parent from the tree)
+
+0.4.0 lets a maker turn on choosing the record's parent from a tree of the
+table's records, and turn on zoom in the org chart; both arrive switched off.
+Picked by the 34th demand run (2026-12-18): PCF Gallery's *Select a record for
+a lookup via a tree view* (9 votes), this control's own limitations (*You
+cannot pick a parent from the tree*), and the second-largest rise in hub
+downloads (15 to 25 in 36 days).
+
+**The scope, decided before the probe:** only the record the form is open on
+gets a new parent, and only through the bound column, so the form's own save,
+rules and security apply. No other record is written.
+
+**The rule:** an answer that goes the wrong way removes what depends on it. H2
+the wrong way cuts the feature. Zoom rests on C1, already measured.
+
+| # | Question | Decides | Answer |
+| --- | --- | --- | --- |
+| H1 | `raw` on every pass, on a record with a parent and on one without: P6 saw `[]` on the first pass of a record whose parent is set. Does a later pass fill it, and can *no parent* be told from *not told yet*? | whether the control can trust the form's value, or must ask the server | |
+| H2 | `getOutputs` with `[{ id, name, entityType }]`: what the form's attribute holds, whether it is dirty, whether the platform's own copy of the field follows, and what the next pass hands back | the feature | |
+| H3 | The same with `[]` | *No parent* as a choice | |
+| H4 | What a save tells the control: is there a pass, how late, and what differs; and after a save the server refuses, what the form still holds | when the *not saved yet* mark goes | |
+| H5 | The server's answer when a record is put under itself, its child and its grandchild, on the hierarchical lookup and on a plain self-referential one (`msa_managingpartnerid`) | whether the control's own loop check is a courtesy or the only guard | |
+| H6 | The records with no parent, by both routes: rows, time, and the sign of a second page | where the choosing tree starts | |
+| H7 | `isControlDisabled` and `security` on an inactive record | when the button is not drawn | |
+
 ## Measured — the 0.2.9 probe (for 0.3.0: an org chart, pictures, one tab stop)
 
 0.3.0 adds a `layout` input — the indented tree, or an **org chart** drawn top

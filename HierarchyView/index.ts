@@ -6,6 +6,8 @@ import { asBoolean, asLayout } from './inputs';
 import { isHierarchical, readHost } from './platform';
 import { parseDetailColumns } from './query/fetchXml';
 import { QueryShape } from './query/types';
+// THROWAWAY: the 0.3.5 probe. Removed before 0.4.0 is written.
+import { probeInit, probeOutputs, probePass } from './probe';
 
 /** What `initialDepth` and `maxChildren` are clamped to: a form is not a place to load a whole tree. */
 const DEPTH_MAX = 5;
@@ -29,7 +31,8 @@ const clamp = (raw: number | null | undefined, fallback: number, min: number, ma
 export class HierarchyView implements ComponentFramework.ReactControl<IInputs, IOutputs> {
     private resolved: { key: string; resolve: () => Promise<HierarchySource> } | null = null;
 
-    public init(context: ComponentFramework.Context<IInputs>): void {
+    public init(context: ComponentFramework.Context<IInputs>, notifyOutputChanged: () => void): void {
+        probeInit(notifyOutputChanged);
         // Ask for width changes; without this `allocatedWidth` is -1 forever.
         // Guarded because the hub's harness has no such method.
         if (typeof context.mode.trackContainerResize === 'function') {
@@ -38,6 +41,7 @@ export class HierarchyView implements ComponentFramework.ReactControl<IInputs, I
     }
 
     public updateView(context: ComponentFramework.Context<IInputs>): React.ReactElement {
+        probePass(context);
         const host = readHost(context);
         const inputs = context.parameters;
         const initialDepth = clamp(inputs.initialDepth?.raw, 1, 0, DEPTH_MAX);
@@ -116,7 +120,7 @@ export class HierarchyView implements ComponentFramework.ReactControl<IInputs, I
 
     /** The control writes nothing. An empty bag is "no change" on every host. */
     public getOutputs(): IOutputs {
-        return {};
+        return probeOutputs();
     }
 
     public destroy(): void {
