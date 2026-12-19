@@ -41,6 +41,20 @@ column once they have loaded. Put it in a full-width section with the label
 above; in a two-column section beside a label, a narrow window turns it back
 into the tree.
 
+## Moving an account in the hierarchy
+
+The same binding, with the parent open to change:
+
+| Property | Value |
+| --- | --- |
+| Choose the parent | On |
+| Detail columns | `address1_city` |
+
+*Contoso Deutschland GmbH* sits under *Contoso Europe*. Press **Choose parent**,
+type `amer`, and press *Contoso Americas*: the tree redraws with the record, and
+everything under it, below Contoso Americas, and says it is not saved yet. **Undo**
+puts it back; **Save** moves it.
+
 ## A custom table whose parent lookup was never flagged
 
 A *Location* table with a *Parent Location* lookup, created in the maker

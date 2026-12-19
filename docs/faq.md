@@ -51,6 +51,30 @@ that stubs the platform, or an environment where the `WebAPI` feature was
 declined when the control was added. On a model-driven form it means the
 latter.
 
+## Can people change the parent here?
+
+Yes, since 0.4.0: turn on **Choose the parent**. It changes the record the form
+is open on, and the form saves it. To move another record, open that record.
+
+## There is no Choose parent button.
+
+**Choose the parent** is off, which is how it arrives. Or this user cannot
+change the field: the form or the record is read-only, the record is inactive,
+or a column security profile says no.
+
+## It says "New parent not saved yet", and I saved.
+
+The save did not go through. Dataverse refuses some parents — one that sits
+below the record, or one a business rule or a plug-in rejects — and after a
+refused save the form keeps the value you chose, like any other field. The
+message Dataverse gave says why. **Undo** puts the saved parent back.
+
+## I chose a parent and something else on the form did not change.
+
+Only the lookup is written. Columns that copy something from the parent are
+filled by whatever fills them today: a business rule, a script or a flow,
+which run as they do when the standard lookup changes.
+
 ## Can I show a column from a related table?
 
 No. **Detail columns** takes logical names on the record's own table. A lookup
@@ -72,7 +96,8 @@ section of its own with the label above, and the chart comes back.
 ## The chart is wider than the column. Where is the rest?
 
 Inside the control: it scrolls sideways, with a scrollbar under the cards. The
-arrow keys bring the record they move to into view.
+arrow keys bring the record they move to into view. Since 0.4.0 you can turn on
+**Zoom buttons** and press *Fit to width*.
 
 ## Pictures are on and every card shows initials.
 

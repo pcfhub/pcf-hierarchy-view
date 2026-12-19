@@ -8,11 +8,23 @@ order: 7
 
 Each of these is a constraint that was chosen, not a defect waiting on a fix.
 
-- **It is read-only.** No drag to re-parent, no *add child*, no delete. The
-  hierarchy is edited where it always was — on each record's parent lookup —
-  and a control that moves a subtree with one drop needs a confirmation flow
-  this one deliberately does not carry. It binds the parent lookup in order to
-  read it and leaves the column as it found it.
+- **It changes one record's parent: the one the form is open on.** With *Choose
+  the parent* on, the control writes the lookup it is bound to, and the form
+  saves it. To move another record in the tree, open it. There is no drag and
+  drop, no *add child* and no delete: those would write to records whose forms,
+  rules and unsaved changes nobody is looking at.
+- **A new parent is not saved until the form is.** The tree shows it at once and
+  says *New parent not saved yet*; the child counts beside it are worked out, not
+  read. A save that Dataverse refuses leaves the new parent in the field, as it
+  does with any lookup, and the note stays until you undo it or save it.
+- **Choosing starts from the first page of top-level records.** A table can have
+  thousands with no parent, so the list shows as many as *Children per node*
+  allows, by name, and search finds the others. Search looks for the text
+  anywhere in the **primary name**, from two letters on, and lists the first 20.
+  Records without a name are left out of the list.
+- **The lookup's own filters are not applied.** A view or a related-records
+  filter set on the column in the form designer limits the standard lookup
+  dialog, not this list: every record the user can read is offered.
 - **Model-driven only.** It binds a `Lookup.Simple`, which canvas apps cannot
   bind, and it reads through `context.webAPI`, which canvas apps do not have.
   There is no canvas page because there is nothing to put on it.
@@ -41,18 +53,18 @@ Each of these is a constraint that was chosen, not a defect waiting on a fix.
   nothing is hidden. The measurement is the control's own width, not the
   browser's — a narrow form column on a desktop does the same, and a field
   with its label beside it in a two-column section is often that narrow.
-- **The chart has no zoom and no fit-to-width.** Cards are one size; a wide
-  family scrolls sideways inside the control rather than shrinking until the
-  names are unreadable. Only what is loaded is drawn: an ancestor shows the
-  branch you are on until *Show all children*, as in the tree.
+- **Zooming shows the shape, not more text.** The buttons scale the whole chart,
+  from 40% to 150%, so a long name is cut at the same letter at every size. *Fit
+  to width* stops at 40%, where a very wide family still scrolls, and never
+  enlarges a small one. The zoom is not remembered: the next record opens at
+  actual size. Only what is loaded is drawn: an ancestor shows the branch you
+  are on until *Show all children*, as in the tree.
 - **Every card is one height**, the height the card with the most detail lines
   needs, so a level is one straight line. A long name is cut with an ellipsis
   and shown whole on hover; the tree wraps it instead.
 - **Pictures come from the table's primary image column only.** One picture
   per record, the 144-pixel thumbnail; a second Image column is not read. A
   table without an image column shows initials.
-- **You cannot pick a parent from the tree.** It shows the hierarchy; it does
-  not set the lookup it is bound to.
 - **Not yet measured on the phone client or Power Pages**, and **not yet
   heard under a screen reader.** The web client is where every claim above was
   checked; the phone layout renders in the harness and has not been opened on

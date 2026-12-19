@@ -1,27 +1,39 @@
 ---
-title: Migrating to 0.3
+title: Migrating to 0.4
 description: What changed, and what a maker has to do about it.
-appliesTo: ">=0.3.0"
+appliesTo: ">=0.4.0"
 order: 9
 ---
 
-# Migrating to 0.3
+# Migrating to 0.4
 
 ## What changed
 
-**Two new properties, both off.** *Layout* (the tree, as before, or an org
-chart) and *Show pictures*. A form that had 0.2 draws exactly what it drew
-until somebody sets them.
-
-**The keyboard.** The tree is now one Tab stop with the arrow keys inside it,
-where 0.2 made every chevron and every name a stop of its own. Somebody who
-tabbed through the rows now tabs past the tree in one press and moves inside it
-with the arrows; a mouse works as before.
+**Two new properties, both off.** *Choose the parent* adds a button that gives
+the record a new parent; *Zoom buttons* adds zoom to the org chart. A form that
+had 0.3 draws exactly what it drew, and the control writes nothing, until
+somebody sets them.
 
 ## What to do
 
-**Nothing.** No property was renamed or removed, no feature is newly required,
-and the control asks the server for nothing new unless *Show pictures* is on.
+**Nothing.** No property was renamed or removed and no feature is newly
+required.
+
+**Before you turn on *Choose the parent*,** know that anybody who can edit the
+lookup on that form can then change it from the control. If the standard lookup
+was locked or hidden by a form script rather than by security, lock this control
+the same way: it follows the field's read-only state. A filter set on the lookup
+in the form designer does not limit the list.
+
+## Migrating to 0.3
+
+**Two new properties, both off.** *Layout* (the tree, as before, or an org
+chart) and *Show pictures*.
+
+**The keyboard.** The tree is one Tab stop with the arrow keys inside it, where
+0.2 made every chevron and every name a stop of its own. Somebody who tabbed
+through the rows now tabs past the tree in one press and moves inside it with the
+arrows; a mouse works as before.
 
 ## Migrating to 0.2.0
 

@@ -21,13 +21,16 @@ hierarchy on the form: every ancestor to the top, the record marked, its
 children beneath, each expandable one level at a time. Click a name to open
 that record. Model-driven apps removed their built-in hierarchy visualisation
 in October 2025; this is the replacement, on the form rather than behind a
-button.
+button. Since 0.4.0 it can also give the record a new parent, when the maker
+turns that on.
 
-Two decisions a reader will otherwise question. **It is bound to the parent
-lookup and never writes it** — the binding is the whole configuration (target
-table, filter column and the record's own parent all come off it), and a
-tree that could also re-parent by drag would need a confirmation flow this
-control does not carry. And **it takes one of two routes**, decided by asking
+Two decisions a reader will otherwise question. **It writes one thing, and only
+when asked to**: with `changeParent` on, the lookup it is bound to, on the
+record the form is open on, left for the form to save. The binding is the whole
+configuration (target table, filter column and the record's own parent all come
+off it). Until the save the tree is drawn from the form's parent rather than the
+server's, because the server's contradicts the field it is bound to. And **it
+takes one of two routes**, decided by asking
 the relationship metadata whether the lookup is flagged hierarchical: with the
 flag, one FetchXML `eq-or-above` query reads the whole ancestor chain and a
 `CountChildren` aggregate puts a chevron only where there are children;
@@ -44,10 +47,14 @@ come a page at a time per node, by name.
 
 | Property | Type | Usage | Default | What it controls |
 | --- | --- | --- | --- | --- |
-| `value` | Lookup.Simple | bound, **required** | — | The self-referential lookup the hierarchy is read from. Never written. |
+| `value` | Lookup.Simple | bound, **required** | — | The self-referential lookup the hierarchy is read from. Written only when `changeParent` is on. |
 | `detailColumns` | SingleLine.Text | input | — | Comma-separated logical names shown under each record, three at most; formatted values. |
 | `initialDepth` | Whole.None | input | `1` | Levels below the record open on first render, 0–5. |
 | `maxChildren` | Whole.None | input | `50` | Children loaded per node (the query's page size), 1–250. |
+| `layout` | Enum | input | `tree` | The indented tree, or an org chart; below 480px the tree either way. |
+| `showImage` | TwoOptions | input | off | Each record's picture from the table's primary image column. |
+| `changeParent` | TwoOptions | input | off | A button that gives this record a new parent, from a tree or by name. |
+| `showZoom` | TwoOptions | input | off | Zoom buttons over the org chart. |
 
 A React (virtual) control on the platform's React 16.14 and Fluent UI 9.46;
 neither is bundled. Strings ship in English, German, French, Japanese and

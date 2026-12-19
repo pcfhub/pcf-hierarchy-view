@@ -28,7 +28,10 @@ order: 5
 
 ## Notes
 
-The control declares no outputs: it reads the bound lookup and never writes it.
+**The bound lookup** is read, and written only while **Choose the parent** is on
+and somebody chooses: one record of the lookup's own table, or nothing for *No
+parent*. The form saves it. With the property off, or on a read-only form, an
+inactive record or a column the user may not update, the control never writes.
 
 **Detail columns** is a comma-separated list of logical names —
 `address1_city, revenue, primarycontactid`. Case does not matter, spaces are
@@ -38,9 +41,11 @@ server. The first three survivors are shown, in the order given, as the
 platform formats them: a currency with its symbol, a choice as its label, a
 lookup as the related record's name.
 
-**Layout** is `tree` or `chart`; blank is the tree. **Show pictures** is a
-Yes/No; blank is off. Neither is a default the platform hands over — a blank
-input arrives empty, and the control reads empty as the tree and as off.
+**Layout** is `tree` or `chart`; blank is the tree. **Show pictures**, **Choose
+the parent** and **Zoom buttons** are Yes/No; blank is off. None of them is a
+default the platform hands over — a blank input arrives empty, and the control
+reads empty as the tree and as off. **Zoom buttons** does nothing while the tree
+is drawn.
 
 **Levels open at start** is clamped to 0–5. **Children per node** is clamped to
 1–250 and is the page size of every children query; a node with more children

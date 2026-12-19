@@ -13,8 +13,9 @@ order: 4
 3. Under **Components → Add component**, choose **Hierarchy View**.
 4. Enable it for **Web**, **Phone** and **Tablet** as appropriate.
 5. Optionally set **Layout** to *Org chart*, **Show pictures** on,
-   **Detail columns** to the logical names you want under each record, and
-   **Levels open at start**.
+   **Detail columns** to the logical names you want under each record,
+   **Levels open at start**, and **Choose the parent** on if people should be
+   able to change it here.
 6. Save and publish.
 :::
 
@@ -77,6 +78,37 @@ relationship per table.
 | Children per node | `50` | The page size per node. A node with more says *Showing the first N*. Between 1 and 250. |
 | Layout | *Tree* | *Org chart* draws the hierarchy top down; below 480 pixels it draws the tree. Switching it redraws what is loaded and queries nothing. |
 | Show pictures | Off | Each record's picture from the table's primary image column, initials where there is none. A table without an image column shows initials only. |
+| Choose the parent | Off | Adds *Choose parent* above the tree or the chart. Off, the control writes nothing. |
+| Zoom buttons | Off | Out, actual size, in, and *Fit to width*, above the org chart. Nothing in the tree. |
+
+## Choosing the parent
+
+::image{src=media/screenshot-choose-0.4.png alt="The chooser in place of the tree: a search box, and the table's records as a tree with Contoso Europe open; the record the form is on is in the list, marked 'This record', with no chevron" zoom}
+
+With **Choose the parent** on, a *Choose parent* button sits above the tree. It
+opens the table's records in the tree's place:
+
+- **Browse** from the records that have no parent, opening each one as you
+  would in the tree.
+- **Search** by any part of a name. Each result says which record it sits under,
+  because two can share a name.
+- **No parent** takes the record to the top of its own hierarchy.
+
+One press on a name chooses it. The control closes the list, draws the record
+under its new parent, and says **New parent not saved yet** with an **Undo**
+beside it. The form is now changed like any other, and **Save** saves it.
+
+::image{src=media/screenshot-unsaved-0.4.png alt="The tree after choosing: Contoso Deutschland GmbH drawn under Contoso Americas, with 'New parent not saved yet' and Undo beside the Choose parent button" zoom}
+
+A record cannot go under itself or under anything below it. The record the form
+is on is in the list, marked and closed; a search can still find something below
+it, and choosing that explains why it cannot be the parent instead of writing
+it. If the field gets such a value some other way — the standard lookup, a form
+script — the control says so and Dataverse refuses the save.
+
+The button is not drawn on a read-only form, an inactive record, or a column the
+user may not update. On a new record there is no tree yet, and the parent can be
+chosen all the same: the control names it and it is saved with the record.
 
 ## The org chart
 
@@ -96,6 +128,12 @@ column, and starts with this record in the middle, staying there as the first
 levels load. Once you scroll, click or press a key in it, it stays where you
 put it. The form itself never scrolls under it.
 
+::image{src=media/screenshot-zoom-0.4.png alt="The org chart fitted to a 640-pixel column: eight cards in view at once, with zoom out, the percentage, zoom in and Fit to width above them" zoom}
+
+With **Zoom buttons** on, four buttons sit above it: smaller, the current size
+(press it for actual size), larger, and **Fit to width**. Zooming keeps what is
+in the middle of the view where it is.
+
 ## Pictures
 
 With **Show pictures** on, each card shows the record's picture from the
@@ -112,6 +150,10 @@ from the environment by the browser as the cards appear.
 ## The keyboard
 
 Tab reaches the tree — or the chart — **once**; the rows are not separate stops.
+*Choose parent*, *Undo* and the zoom buttons are ordinary buttons before it. In
+the list of parents the same keys walk the records, **Enter** chooses, ↓ goes
+from the search box to the list, and **Escape** closes it without changing
+anything.
 
 | Key | Does |
 | --- | --- |
@@ -130,4 +172,5 @@ the control, and keeps Tab for moving between fields.
 ## Unsaved records
 
 On a record that has not been saved yet there is no hierarchy to show, and the
-control says so: *Save the record to see its hierarchy.*
+control says so: *Save the record to see its hierarchy.* Its parent can still be
+chosen when **Choose the parent** is on.

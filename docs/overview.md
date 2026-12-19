@@ -22,7 +22,8 @@ and it draws the record's position in that hierarchy: every ancestor up to the
 top, the record itself marked, and its children beneath it, each expandable
 one level at a time — as an indented tree, or since 0.3.0 as an **org chart**,
 top down, with each record's **picture** if you want them. Click a name to
-open that record.
+open that record. Since 0.4.0 it can also **give the record a new parent**, if
+you turn that on.
 
 Model-driven apps removed their built-in hierarchy visualisation in October
 2025. This is a replacement that lives on the form rather than behind a button,
@@ -56,8 +57,17 @@ relationship was ever flagged as hierarchical.
 - **One stop for the keyboard.** Tab reaches the tree once; the arrows walk it,
   → and ← open and close, Home and End jump, typing a name finds it, Enter
   opens the record. The same keys in both layouts.
-- **It never writes.** The control is bound to the parent lookup to read it,
-  and leaves the column exactly as it found it.
+- **A new parent, chosen from the tree.** Off until you turn it on. *Choose
+  parent* opens the table's records as a tree, with a search box; one press
+  puts the record under another one. The form saves it, so its rules and
+  security apply, and until then the control says *New parent not saved yet*
+  and offers the old one back.
+- **No loops.** A record cannot go under itself or under anything below it. The
+  control says so by name before the save; Dataverse would refuse it after.
+- **Zoom, in the org chart.** Off until you turn it on: out to 40%, in to 150%,
+  or fitted to the width.
+- **It writes nothing unless you ask it to.** With *Choose the parent* off, the
+  control reads the lookup and leaves it exactly as it found it.
 
 ## What it works with
 
@@ -70,5 +80,6 @@ relationship was ever flagged as hierarchical.
 
 ## What it does not do
 
-It does not edit the hierarchy — no drag to re-parent, no *add child*. See
-[Limitations](limitations.md) for what else was decided against.
+It changes the parent of the record the form is open on, and of no other: there
+is no drag and drop, and no *add child*. See [Limitations](limitations.md) for
+what else was decided against.

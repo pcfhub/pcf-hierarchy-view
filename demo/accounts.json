@@ -118,6 +118,24 @@
                             "address1_city": "Berlin",
                             "revenue": "$1,400,000.00"
                         }
+                    },
+                    {
+                        "id": "acc00000-0000-4000-8000-000000000013",
+                        "values": {
+                            "name": "Fabrikam Group",
+                            "_parentaccountid_value": null,
+                            "address1_city": "Oslo",
+                            "revenue": "$86,000,000.00"
+                        }
+                    },
+                    {
+                        "id": "acc00000-0000-4000-8000-000000000014",
+                        "values": {
+                            "name": "Fabrikam Nordic",
+                            "_parentaccountid_value": "acc00000-0000-4000-8000-000000000013",
+                            "address1_city": "Bergen",
+                            "revenue": "$21,000,000.00"
+                        }
                     }
                 ]
             }
