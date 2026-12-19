@@ -32,6 +32,18 @@ const { shoot } = require('./cdp');
 
 const root = path.join(__dirname, '..');
 
+/** Opens the first two levels of the chooser, each once the one above it has loaded. */
+const BROWSE = `(async () => {
+    const row = (name) => [...document.querySelectorAll('[role=treeitem]')].find((li) => li.textContent.includes(name));
+    const until = async (test) => { for (let i = 0; i < 100 && !test(); i += 1) await new Promise((r) => setTimeout(r, 20)); };
+    await until(() => row('Contoso Holdings'));
+    row('Contoso Holdings').querySelector('.HierarchyView-toggle').click();
+    await until(() => row('Contoso Europe'));
+    row('Contoso Europe').querySelector('.HierarchyView-toggle').click();
+    await until(() => row('Contoso France'));
+    document.activeElement.blur();
+})()`;
+
 const RECIPES = [
     // 0.1.1–0.2.0, the tree.
     { name: 'screenshot.png', purpose: 'the tree on a record in the middle', query: 'width=760', width: 792, frame: '#root' },
@@ -78,6 +90,41 @@ const RECIPES = [
         query: 'layout=chart&image=1&width=360&depth=2',
         width: 392,
         frame: '#root',
+    },
+
+    // 0.4: choosing the parent, and zoom.
+    {
+        name: 'screenshot-choose-0.4.png',
+        purpose: 'the chooser, browsed two levels down: the record itself marked and shut',
+        query: 'choose=1&chooser=1&width=760',
+        width: 792,
+        frame: '#root',
+        settle: 900,
+        act: BROWSE,
+    },
+    {
+        name: 'screenshot-choose-dark-0.4.png',
+        purpose: 'the chooser after a search, dark: each result under its parent\'s name',
+        query: 'choose=1&chooser=1&term=contoso%20b&width=760&dark=1',
+        width: 792,
+        frame: '#root',
+        settle: 1200,
+    },
+    {
+        name: 'screenshot-unsaved-0.4.png',
+        purpose: 'a parent chosen and not saved: the record drawn under it, with Undo',
+        query: 'choose=1&pick=o1&width=760',
+        width: 792,
+        frame: '#root',
+    },
+    {
+        name: 'screenshot-zoom-0.4.png',
+        purpose: 'the org chart fitted to a 640px column',
+        query: 'layout=chart&image=1&zoom=1&showall=r1,p1&depth=2&width=640',
+        width: 672,
+        frame: '#root',
+        settle: 900,
+        act: "[...document.querySelectorAll('.HierarchyView-zoom button')].pop().click();",
     },
 ];
 

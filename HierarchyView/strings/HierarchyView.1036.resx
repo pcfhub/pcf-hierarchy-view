@@ -82,7 +82,7 @@
     <value>Recherche parent</value>
   </data>
   <data name="value_Desc" xml:space="preserve">
-    <value>La recherche vers l'enregistrement parent de cette même table — « Compte parent », par exemple. Le contrôle y lit la hiérarchie et n'y écrit jamais.</value>
+    <value>La recherche vers l’enregistrement parent de cette même table : Compte parent, par exemple. Le contrôle y lit la hiérarchie et ne la modifie que si le choix du parent est activé.</value>
   </data>
 
   <data name="detailColumns_Name" xml:space="preserve">
@@ -172,5 +172,80 @@
   </data>
   <data name="HierarchyView_NotFound" xml:space="preserve">
     <value>Cet enregistrement n'a pas été trouvé dans sa table.</value>
+  </data>
+  <data name="changeParent_Name" xml:space="preserve">
+    <value>Choisir le parent</value>
+  </data>
+  <data name="changeParent_Desc" xml:space="preserve">
+    <value>Ajoute un bouton qui donne un nouveau parent à cet enregistrement, depuis une arborescence des enregistrements de la table ou par une recherche sur leur nom. Le formulaire l’enregistre. Désactivé par défaut.</value>
+  </data>
+  <data name="showZoom_Name" xml:space="preserve">
+    <value>Boutons de zoom</value>
+  </data>
+  <data name="showZoom_Desc" xml:space="preserve">
+    <value>Ajoute des boutons au-dessus de l’organigramme pour réduire, agrandir, revenir à la taille réelle et ajuster l’organigramme à la largeur. Désactivé par défaut.</value>
+  </data>
+  <data name="HierarchyView_ChooseParent" xml:space="preserve">
+    <value>Choisir le parent</value>
+  </data>
+  <data name="HierarchyView_ChooserTitle" xml:space="preserve">
+    <value>Choisir le parent</value>
+  </data>
+  <data name="HierarchyView_SearchLabel" xml:space="preserve">
+    <value>Rechercher par nom</value>
+  </data>
+  <data name="HierarchyView_Choose" xml:space="preserve">
+    <value>Choisir {0}</value>
+  </data>
+  <data name="HierarchyView_Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="HierarchyView_NoParent" xml:space="preserve">
+    <value>Aucun parent</value>
+  </data>
+  <data name="HierarchyView_Checking" xml:space="preserve">
+    <value>Vérification…</value>
+  </data>
+  <data name="HierarchyView_Searching" xml:space="preserve">
+    <value>Recherche…</value>
+  </data>
+  <data name="HierarchyView_Found" xml:space="preserve">
+    <value>Trouvés : {0}</value>
+  </data>
+  <data name="HierarchyView_NothingFound" xml:space="preserve">
+    <value>Aucun enregistrement trouvé.</value>
+  </data>
+  <data name="HierarchyView_Under" xml:space="preserve">
+    <value>Sous {0}</value>
+  </data>
+  <data name="HierarchyView_WouldLoop" xml:space="preserve">
+    <value>{0} est cet enregistrement ou se trouve en dessous : il ne peut pas être le parent.</value>
+  </data>
+  <data name="HierarchyView_NotSaved" xml:space="preserve">
+    <value>Le nouveau parent n’est pas encore enregistré.</value>
+  </data>
+  <data name="HierarchyView_Undo" xml:space="preserve">
+    <value>Annuler le changement</value>
+  </data>
+  <data name="HierarchyView_ParentIs" xml:space="preserve">
+    <value>Parent : {0}</value>
+  </data>
+  <data name="HierarchyView_MoreRecords" xml:space="preserve">
+    <value>Affichage des {0} premiers. Recherchez par nom pour en trouver d’autres.</value>
+  </data>
+  <data name="HierarchyView_Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="HierarchyView_ZoomIn" xml:space="preserve">
+    <value>Agrandir</value>
+  </data>
+  <data name="HierarchyView_ZoomOut" xml:space="preserve">
+    <value>Réduire</value>
+  </data>
+  <data name="HierarchyView_ZoomReset" xml:space="preserve">
+    <value>{0}, revenir à la taille réelle</value>
+  </data>
+  <data name="HierarchyView_ZoomFit" xml:space="preserve">
+    <value>Ajuster à la largeur</value>
   </data>
 </root>

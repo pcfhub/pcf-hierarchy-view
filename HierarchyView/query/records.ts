@@ -88,6 +88,13 @@ export function toNode(row: Row, q: QueryShape): Node | null {
     };
 }
 
+/** The parent's name, as the lookup's formatted value carries it; `''` without one — never its id. */
+export function parentNameOf(row: Row, column: string): string {
+    const name = row[`_${column}_value${FORMATTED}`];
+
+    return typeof name === 'string' ? name : '';
+}
+
 /** Every usable node in a result, in the order the server sent them. */
 export const toNodes = (rows: Row[] | undefined, q: QueryShape): Node[] =>
     (rows ?? []).map((row) => toNode(row, q)).filter((node): node is Node => node !== null);

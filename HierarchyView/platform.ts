@@ -34,6 +34,10 @@ export interface HostReading {
     recordId: string | null;
     /** The record's parent, off the bound lookup, or `null` at the top. */
     parentId: string | null;
+    /** Its name, or `''`. */
+    parentName: string;
+    /** The form would take a new value: not read-only, not an inactive record, not a column the user may not edit. */
+    editable: boolean;
     /** The organisation URL a metadata `fetch` starts from, or `null`. */
     clientUrl: string | null;
     /** Opens a record, or `null` when the host cannot. */
@@ -214,6 +218,9 @@ export function readHost(context: ComponentFramework.Context<IInputs>): HostRead
         column: resolveBoundColumn(parameter),
         recordId: resolveRecordId(context),
         parentId: bareId(parameter?.raw?.[0]?.id),
+        parentName: typeof parameter?.raw?.[0]?.name === 'string' ? parameter.raw[0].name : '',
+        // Both: an inactive record arrives disabled with `security.editable` true (H7).
+        editable: context.mode.isControlDisabled !== true && security?.editable !== false,
         clientUrl: lookupClientUrl(context),
         openRecord:
             typeof navigation?.openForm === 'function' && target

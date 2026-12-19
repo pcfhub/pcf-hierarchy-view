@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Avatar, Button, Spinner } from '@fluentui/react-components';
 import { ChartLayout, layoutChart } from '../chart/layout';
+import { canZoomIn, canZoomOut, fitZoom, keepMiddle, zoomIn, zoomOut, zoomPercent } from '../chart/zoom';
 import { canOpen } from '../tree/keyboard';
 import { VisibleRow } from '../tree/reducer';
 import type { Strings } from './HierarchyViewControl';
@@ -31,6 +32,8 @@ export interface ChartProps {
     currentId: string;
     isRTL: boolean;
     showImage: boolean;
+    /** 0.4.0: the zoom buttons over the chart. Off, the chart is drawn exactly as 0.3 drew it. */
+    showZoom: boolean;
     imageUrl: (node: VisibleRow['node']) => string | undefined;
     label: string;
     strings: Strings;
@@ -70,7 +73,7 @@ const Chevron = (): React.ReactElement => (
  * Each card takes the user's direction back for its text.
  */
 export function ChartView(props: ChartProps): React.ReactElement {
-    const { rows, strings, showImage } = props;
+    const { rows, strings, showImage, fill } = props;
     const scroller = React.useRef<HTMLDivElement>(null);
     const [viewWidth, setViewWidth] = React.useState(0);
     /*
@@ -83,6 +86,9 @@ export function ChartView(props: ChartProps): React.ReactElement {
      */
     const touched = React.useRef(false);
     const lastSet = React.useRef<number | null>(null);
+    const [zoom, setZoom] = React.useState(1);
+    // Turned off while zoomed, the chart must not stay at a size nobody can change back.
+    const scale = props.showZoom ? zoom : 1;
     const details = rows.reduce((most, row) => Math.max(most, row.node.details.filter((d) => d.text !== '').length), 0);
     const height = cardHeight(details, showImage);
 
@@ -127,13 +133,13 @@ export function ChartView(props: ChartProps): React.ReactElement {
             return;
         }
 
-        const total = layout.width + 2 * CHART_PAD;
-        const wanted = box.x + CHART_PAD + CARD_WIDTH / 2 - viewWidth / 2;
-        const target = total <= viewWidth ? 0 : Math.max(0, Math.min(total - viewWidth, Math.round(wanted)));
+        const wide = (layout.width + 2 * CHART_PAD) * scale;
+        const wanted = (box.x + CHART_PAD + CARD_WIDTH / 2) * scale - viewWidth / 2;
+        const target = wide <= viewWidth ? 0 : Math.max(0, Math.min(wide - viewWidth, Math.round(wanted)));
 
         lastSet.current = target;
         element.scrollLeft = target;
-    }, [layout, viewWidth, props.currentId, props.sourceKey]);
+    }, [layout, viewWidth, props.currentId, props.sourceKey, scale]);
 
     // A scroll that is not ours is the person's.
     const onScroll = (): void => {
@@ -148,15 +154,44 @@ export function ChartView(props: ChartProps): React.ReactElement {
     };
 
     const total = layout.width + 2 * CHART_PAD;
-    const overflows = viewWidth > 0 && total > viewWidth;
+    const drawnWidth = total * scale;
+    const overflows = viewWidth > 0 && drawnWidth > viewWidth;
     // A chart narrower than its view sits in the middle of it, as an org chart is read.
-    const offset = viewWidth > total ? Math.floor((viewWidth - total) / 2) : 0;
+    const offset = viewWidth > drawnWidth ? Math.floor((viewWidth - drawnWidth) / 2) : 0;
     const canvasHeight = layout.height + 2 * CHART_PAD + TOGGLE_OVERHANG;
+    const drawnHeight = Math.ceil(canvasHeight * scale);
+
+    /*
+     * A zoom keeps what is in the middle where it is. Until the person has
+     * moved the view that is the record, and the effect above sees to it; once
+     * they have, it is whatever they were looking at. The new `scrollLeft` is
+     * set after the canvas has its new size, or the browser clamps it to the
+     * old one.
+     */
+    const middle = React.useRef<number | null>(null);
+    const changeZoom = (next: number): void => {
+        const element = scroller.current;
+
+        if (element && touched.current) {
+            middle.current = keepMiddle(element.scrollLeft, viewWidth, total, scale, next);
+        }
+        setZoom(next);
+    };
+
+    React.useLayoutEffect(() => {
+        const element = scroller.current;
+
+        if (element && middle.current !== null) {
+            lastSet.current = middle.current;
+            element.scrollLeft = middle.current;
+            middle.current = null;
+        }
+    }, [scale]);
     const path = layout.lines
         .map((l) => `M${l.x1 + CHART_PAD} ${l.y1 + CHART_PAD}H${l.x2 + CHART_PAD}V${l.y2 + CHART_PAD}`)
         .join('');
 
-    return (
+    const chart = (
         <div
             {...props.containerProps}
             className="HierarchyView-chart"
@@ -171,9 +206,14 @@ export function ChartView(props: ChartProps): React.ReactElement {
                 ref={scroller}
                 onScroll={onScroll}
                 // A horizontal scrollbar takes its height from inside the box; leave it room.
-                style={{ height: canvasHeight + (overflows ? 18 : 0) }}
+                style={{ height: drawnHeight + (overflows ? 18 : 0) }}
             >
-                <div className="HierarchyView-canvas" style={{ left: offset, width: total, height: canvasHeight }}>
+                <div
+                    className="HierarchyView-canvas"
+                    style={scale === 1
+                        ? { left: offset, width: total, height: canvasHeight }
+                        : { left: offset, width: total, height: canvasHeight, transform: `scale(${scale})`, transformOrigin: '0 0' }}
+                >
                     <svg className="HierarchyView-lines" width={total} height={canvasHeight} aria-hidden="true" focusable="false">
                         <path d={path} />
                     </svg>
@@ -207,7 +247,37 @@ export function ChartView(props: ChartProps): React.ReactElement {
             </div>
         </div>
     );
+
+    if (!props.showZoom) {
+        return chart;
+    }
+
+    const percent = `${zoomPercent(scale)}%`;
+
+    return (
+        <>
+            {/*
+              * Ordinary buttons before the tree, so Tab meets them first. One
+              * at its end is `disabledFocusable`, never `disabled`: a button
+              * that disables itself under the keyboard drops focus to the page.
+              */}
+            <div className="HierarchyView-zoom" role="group" aria-label={strings.zoom}>
+                <Button appearance="subtle" size="small" aria-label={strings.zoomOut} title={strings.zoomOut} icon={<ZoomGlyph plus={false} />} disabledFocusable={!canZoomOut(scale)} onClick={() => changeZoom(zoomOut(scale))} />
+                <Button appearance="subtle" size="small" className="HierarchyView-zoomLevel" aria-label={fill(strings.zoomReset, percent)} title={fill(strings.zoomReset, percent)} onClick={() => changeZoom(1)}>{percent}</Button>
+                <Button appearance="subtle" size="small" aria-label={strings.zoomIn} title={strings.zoomIn} icon={<ZoomGlyph plus />} disabledFocusable={!canZoomIn(scale)} onClick={() => changeZoom(zoomIn(scale))} />
+                <Button appearance="subtle" size="small" onClick={() => changeZoom(fitZoom(total, viewWidth))}>{strings.zoomFit}</Button>
+            </div>
+            {chart}
+        </>
+    );
 }
+
+/** A minus, or a plus: Fluent's Subtract and Add at 16px. */
+const ZoomGlyph = ({ plus }: { plus: boolean }): React.ReactElement => (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path fill="none" stroke="currentColor" strokeLinecap="round" d={plus ? 'M3 8h10M8 3v10' : 'M3 8h10'} />
+    </svg>
+);
 
 interface CardProps {
     row: VisibleRow;

@@ -561,3 +561,80 @@
 .HierarchyView .HierarchyView-nodeToggle--open .HierarchyView-chevron {
     transform: rotate(-90deg);
 }
+
+/*
+ * 0.4.0: the line over the tree that opens the chooser, and says when the
+ * form holds a parent the server does not. It wraps: a two-column section is
+ * narrow, and German is long.
+ */
+.HierarchyView .HierarchyView-bar,
+.HierarchyView .HierarchyView-chooserHead {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--spacingHorizontalXS, 4px);
+    margin: 0 0 var(--spacingVerticalXS, 4px);
+}
+
+.HierarchyView .HierarchyView-unsaved {
+    color: var(--HierarchyView-foreground-secondary);
+    font-size: var(--HierarchyView-font-size-caption);
+    line-height: var(--HierarchyView-line-height-caption);
+}
+
+.HierarchyView .HierarchyView-unsaved--loop {
+    color: var(--HierarchyView-foreground-danger);
+}
+
+/* The chooser takes the tree's place: nothing floats over the form. */
+.HierarchyView .HierarchyView-chooserTitle {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: var(--HierarchyView-font-size);
+    line-height: var(--HierarchyView-line-height);
+    font-weight: var(--fontWeightSemibold, 600);
+}
+
+.HierarchyView .HierarchyView-search {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.HierarchyView .HierarchyView-chooserStatus {
+    display: flex;
+    align-items: center;
+    gap: var(--spacingHorizontalXS, 4px);
+    min-height: var(--HierarchyView-line-height-caption);
+    margin: var(--spacingVerticalXXS, 2px) 0;
+    color: var(--HierarchyView-foreground-secondary);
+    font-size: var(--HierarchyView-font-size-caption);
+    line-height: var(--HierarchyView-line-height-caption);
+}
+
+/*
+ * Fifty records must not push the rest of the form away. The 2px of padding
+ * is the focus ring's, which a scroller would clip, and the margin gives it
+ * back, so the rows line up with the search box.
+ */
+.HierarchyView .HierarchyView-tree--choose {
+    max-height: 320px;
+    margin: 0 -2px;
+    padding: 2px;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+/* 0.4.0: the zoom buttons, at the chart's trailing edge. */
+.HierarchyView .HierarchyView-zoom {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--spacingHorizontalXXS, 2px);
+}
+
+.HierarchyView .HierarchyView-zoomLevel {
+    min-width: 52px;
+    font-variant-numeric: tabular-nums;
+}

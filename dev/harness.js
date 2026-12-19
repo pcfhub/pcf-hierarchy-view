@@ -26,8 +26,13 @@
      */
     var ReactDOM = window.__harnessReactDOM;
 
-    /** The platform's copy of the column, which is not the control's copy. */
+    /**
+     * The platform's copy of the column, which is not the control's copy: the
+     * text in the box, or the lookup the control wrote since the box was typed
+     * in (`written`), which wins.
+     */
     var columnValue = host.DEFAULTS.value;
+    var written = null;
 
     var instance = null;
     var container = null;
@@ -87,7 +92,7 @@
             formFactor: document.getElementById('harness-formfactor').value,
             width: Number(document.getElementById('harness-width').value),
             calls: calls,
-            value: hasParent ? window.__pcfFixture.parentLookup : [],
+            value: written !== null ? written : hasParent ? window.__pcfFixture.parentLookup : [],
             security: document.getElementById('harness-security').value,
             error: document.getElementById('harness-error').checked,
             disabled: document.getElementById('harness-disabled').checked,
@@ -122,6 +127,9 @@
                 detailColumns: document.getElementById('harness-details').value,
                 initialDepth: Number(document.getElementById('harness-depth').value),
                 maxChildren: Number(document.getElementById('harness-maxchildren').value),
+                layout: document.getElementById('harness-layout').value,
+                changeParent: document.getElementById('harness-changeparent').checked,
+                showZoom: document.getElementById('harness-showzoom').checked,
             },
         };
     }
@@ -155,8 +163,9 @@
             var outputs = instance.getOutputs ? instance.getOutputs() : {};
 
             if (Object.prototype.hasOwnProperty.call(outputs, 'value') && outputs.value !== undefined) {
-                columnValue = outputs.value;
-                document.getElementById('harness-value').value = outputs.value === null ? '' : String(outputs.value);
+                written = outputs.value;
+                columnValue = written.length > 0 ? written[0].name : '';
+                document.getElementById('harness-value').value = columnValue;
             }
 
             render();
@@ -286,6 +295,7 @@
         // from the user typing and hits a different branch.
         document.getElementById('harness-value').addEventListener('input', function (event) {
             columnValue = event.target.value;
+            written = null;
             render();
         });
 
@@ -296,6 +306,7 @@
          */
         document.getElementById('harness-clear').addEventListener('click', function () {
             columnValue = null;
+            written = null;
             document.getElementById('harness-value').value = '';
             render();
         });

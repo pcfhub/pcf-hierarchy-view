@@ -79,7 +79,7 @@
     <value>Parent lookup</value>
   </data>
   <data name="value_Desc" xml:space="preserve">
-    <value>The lookup to this table's own parent record — Parent Account, for example. The control reads the hierarchy from it and never writes to it.</value>
+    <value>The lookup to this table's own parent record — Parent Account, for example. The control reads the hierarchy from it, and writes to it only when choosing the parent is turned on.</value>
   </data>
 
   <data name="detailColumns_Name" xml:space="preserve">
@@ -175,5 +175,80 @@
   </data>
   <data name="HierarchyView_NotFound" xml:space="preserve">
     <value>This record could not be found in its table.</value>
+  </data>
+  <data name="changeParent_Name" xml:space="preserve">
+    <value>Choose the parent</value>
+  </data>
+  <data name="changeParent_Desc" xml:space="preserve">
+    <value>Adds a button that gives this record a new parent, from a tree of the table's records or by searching their names. The form saves it. Off by default.</value>
+  </data>
+  <data name="showZoom_Name" xml:space="preserve">
+    <value>Zoom buttons</value>
+  </data>
+  <data name="showZoom_Desc" xml:space="preserve">
+    <value>Adds buttons over the org chart to zoom out, zoom in, go back to actual size, and fit the chart to its width. Off by default.</value>
+  </data>
+  <data name="HierarchyView_ChooseParent" xml:space="preserve">
+    <value>Choose parent</value>
+  </data>
+  <data name="HierarchyView_ChooserTitle" xml:space="preserve">
+    <value>Choose the parent</value>
+  </data>
+  <data name="HierarchyView_SearchLabel" xml:space="preserve">
+    <value>Search by name</value>
+  </data>
+  <data name="HierarchyView_Choose" xml:space="preserve">
+    <value>Choose {0}</value>
+  </data>
+  <data name="HierarchyView_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="HierarchyView_NoParent" xml:space="preserve">
+    <value>No parent</value>
+  </data>
+  <data name="HierarchyView_Checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="HierarchyView_Searching" xml:space="preserve">
+    <value>Searching…</value>
+  </data>
+  <data name="HierarchyView_Found" xml:space="preserve">
+    <value>Found: {0}</value>
+  </data>
+  <data name="HierarchyView_NothingFound" xml:space="preserve">
+    <value>No records found.</value>
+  </data>
+  <data name="HierarchyView_Under" xml:space="preserve">
+    <value>Under {0}</value>
+  </data>
+  <data name="HierarchyView_WouldLoop" xml:space="preserve">
+    <value>{0} is this record or sits below it, so it can’t be the parent.</value>
+  </data>
+  <data name="HierarchyView_NotSaved" xml:space="preserve">
+    <value>New parent not saved yet.</value>
+  </data>
+  <data name="HierarchyView_Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="HierarchyView_ParentIs" xml:space="preserve">
+    <value>Parent: {0}</value>
+  </data>
+  <data name="HierarchyView_MoreRecords" xml:space="preserve">
+    <value>Showing the first {0}. Search by name to find others.</value>
+  </data>
+  <data name="HierarchyView_Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="HierarchyView_ZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="HierarchyView_ZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="HierarchyView_ZoomReset" xml:space="preserve">
+    <value>{0}, back to actual size</value>
+  </data>
+  <data name="HierarchyView_ZoomFit" xml:space="preserve">
+    <value>Fit to width</value>
   </data>
 </root>

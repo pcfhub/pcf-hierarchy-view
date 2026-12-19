@@ -82,7 +82,7 @@
     <value>Búsqueda de elemento primario</value>
   </data>
   <data name="value_Desc" xml:space="preserve">
-    <value>La búsqueda al registro primario de esta misma tabla — «Cuenta primaria», por ejemplo. El control lee la jerarquía de ella y nunca escribe en ella.</value>
+    <value>La búsqueda al registro primario de esta misma tabla: Cuenta primaria, por ejemplo. El control lee de ella la jerarquía y solo la modifica si se activa la elección del registro primario.</value>
   </data>
 
   <data name="detailColumns_Name" xml:space="preserve">
@@ -172,5 +172,80 @@
   </data>
   <data name="HierarchyView_NotFound" xml:space="preserve">
     <value>Este registro no se encontró en su tabla.</value>
+  </data>
+  <data name="changeParent_Name" xml:space="preserve">
+    <value>Elegir el registro primario</value>
+  </data>
+  <data name="changeParent_Desc" xml:space="preserve">
+    <value>Añade un botón que asigna a este registro un nuevo registro primario, desde un árbol de los registros de la tabla o buscando por nombre. Lo guarda el formulario. Desactivado de forma predeterminada.</value>
+  </data>
+  <data name="showZoom_Name" xml:space="preserve">
+    <value>Botones de zoom</value>
+  </data>
+  <data name="showZoom_Desc" xml:space="preserve">
+    <value>Añade botones sobre el organigrama para alejar, acercar, volver al tamaño real y ajustar el organigrama al ancho. Desactivado de forma predeterminada.</value>
+  </data>
+  <data name="HierarchyView_ChooseParent" xml:space="preserve">
+    <value>Elegir primario</value>
+  </data>
+  <data name="HierarchyView_ChooserTitle" xml:space="preserve">
+    <value>Elegir el registro primario</value>
+  </data>
+  <data name="HierarchyView_SearchLabel" xml:space="preserve">
+    <value>Buscar por nombre</value>
+  </data>
+  <data name="HierarchyView_Choose" xml:space="preserve">
+    <value>Elegir {0}</value>
+  </data>
+  <data name="HierarchyView_Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="HierarchyView_NoParent" xml:space="preserve">
+    <value>Sin primario</value>
+  </data>
+  <data name="HierarchyView_Checking" xml:space="preserve">
+    <value>Comprobando…</value>
+  </data>
+  <data name="HierarchyView_Searching" xml:space="preserve">
+    <value>Buscando…</value>
+  </data>
+  <data name="HierarchyView_Found" xml:space="preserve">
+    <value>Encontrados: {0}</value>
+  </data>
+  <data name="HierarchyView_NothingFound" xml:space="preserve">
+    <value>No se encontraron registros.</value>
+  </data>
+  <data name="HierarchyView_Under" xml:space="preserve">
+    <value>Debajo de {0}</value>
+  </data>
+  <data name="HierarchyView_WouldLoop" xml:space="preserve">
+    <value>{0} es este registro o está por debajo de él, así que no puede ser el primario.</value>
+  </data>
+  <data name="HierarchyView_NotSaved" xml:space="preserve">
+    <value>El nuevo primario aún no se ha guardado.</value>
+  </data>
+  <data name="HierarchyView_Undo" xml:space="preserve">
+    <value>Deshacer</value>
+  </data>
+  <data name="HierarchyView_ParentIs" xml:space="preserve">
+    <value>Primario: {0}</value>
+  </data>
+  <data name="HierarchyView_MoreRecords" xml:space="preserve">
+    <value>Se muestran los primeros {0}. Busque por nombre para encontrar otros.</value>
+  </data>
+  <data name="HierarchyView_Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="HierarchyView_ZoomIn" xml:space="preserve">
+    <value>Acercar</value>
+  </data>
+  <data name="HierarchyView_ZoomOut" xml:space="preserve">
+    <value>Alejar</value>
+  </data>
+  <data name="HierarchyView_ZoomReset" xml:space="preserve">
+    <value>{0}, volver al tamaño real</value>
+  </data>
+  <data name="HierarchyView_ZoomFit" xml:space="preserve">
+    <value>Ajustar al ancho</value>
   </data>
 </root>

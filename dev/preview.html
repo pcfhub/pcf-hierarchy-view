@@ -42,6 +42,14 @@
                            (a data: URI each), since this page has no
                            /Image/download.aspx to answer the real ones
     ?primaryimage=none     a table with no picture column: initials only
+    ?choose=1              0.4.0: the parent can be chosen. The page is then a
+                           form (host.js's createForm): it takes the value back,
+                           and `await __preview.save()` saves it or is refused
+    ?zoom=1                0.4.0: zoom buttons over the org chart
+    ?disabled=1            a read-only form
+    ?record=k1             the record the form is open on (default c1)
+    ?chooser=1&term=fra    open the chooser, and type in its search box
+    ?pick=o1               give the form that parent, as if it had been chosen
     ?dark=1  ?rtl=1        theme and direction
     ?width=320             the width the host allocates (and the page's)
 -->
@@ -119,7 +127,8 @@
             column: 'parentaccountid',
             target: 'account',
             value: fixture.parentLookup,
-            contextInfo: params.get('identity') === 'none' ? null : { entityId: fixture.current, entityTypeName: 'account' },
+            contextInfo: params.get('identity') === 'none' ? null : { entityId: params.get('record') || fixture.current, entityTypeName: 'account' },
+            disabled: params.get('disabled') === '1',
             fixture: fixture,
             clientUrl: host.nextClientUrl(),
             width: width,
@@ -138,8 +147,11 @@
                 maxChildren: params.has('max') ? Number(params.get('max')) : 50,
                 layout: params.get('layout') || null,
                 showImage: params.get('image') === '1',
+                changeParent: params.get('choose') === '1',
+                showZoom: params.get('zoom') === '1',
             },
         };
+        var form = host.createForm({ fixture: fixture, entity: 'account', id: params.get('record') || fixture.current });
 
         /*
           A drawn portrait per record — a head and shoulders on a colour of its
@@ -167,14 +179,56 @@
         }
 
         var instance = new registration.ctor();
-        var context = host.createContext(options);
 
-        function paint() {
-            ReactDOM.render(instance.updateView(context), root);
+        function context() {
+            return host.createContext(Object.assign({}, options, { value: form.value() }));
         }
 
-        instance.init(context, paint, {}, root);
+        function paint() {
+            ReactDOM.render(instance.updateView(context()), root);
+        }
+
+        // The round trip, a moment later, as a form makes it (SPEC.md H2).
+        instance.init(context(), function () {
+            setTimeout(function () {
+                form.take(instance.getOutputs());
+                paint();
+            }, 50);
+        }, {}, root);
         paint();
+
+        window.__preview = {
+            form: form,
+            paint: paint,
+            /** A save, with the passes that follow a good one and none after a refusal (H4). */
+            save: function () {
+                return form.save().then(function () { paint(); paint(); return 'saved'; }, function (fault) { return fault.message; });
+            },
+        };
+
+        if (params.has('pick')) {
+            var picked = fixture.tables.account.filter(function (row) { return row.accountid === params.get('pick'); })[0];
+
+            form.take({ value: picked ? [{ id: picked.accountid, name: picked.name, entityType: 'account' }] : [] });
+            paint();
+        }
+
+        if (params.get('chooser') === '1') {
+            setTimeout(function () {
+                var button = document.querySelector('.HierarchyView-bar button');
+
+                if (button) {
+                    button.click();
+                }
+
+                var box = document.querySelector('.HierarchyView-search input');
+
+                if (box && params.get('term')) {
+                    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, params.get('term'));
+                    box.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            }, 150);
+        }
 
         /*
           For a *captured* picture: headless Chrome cannot click, so the states

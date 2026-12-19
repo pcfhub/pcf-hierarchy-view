@@ -7,7 +7,7 @@
   -->
   <control namespace="PCFHub"
            constructor="HierarchyView"
-           version="0.3.5"
+           version="0.4.0"
            display-name-key="HierarchyView_Name"
            description-key="HierarchyView_Desc"
            control-type="virtual">
@@ -132,6 +132,33 @@
     <property name="showImage"
               display-name-key="showImage_Name"
               description-key="showImage_Desc"
+              of-type="TwoOptions"
+              usage="input"
+              required="false"
+              default-value="false" />
+
+    <!--
+      0.4.0: a button that gives the record a new parent, from a tree of the
+      table's records or by name. Off by default, and while it is off the
+      control writes nothing, as before 0.4.0. What it writes is the bound
+      lookup above, so the form's own save, rules and security apply; no other
+      record is touched.
+    -->
+    <property name="changeParent"
+              display-name-key="changeParent_Name"
+              description-key="changeParent_Desc"
+              of-type="TwoOptions"
+              usage="input"
+              required="false"
+              default-value="false" />
+
+    <!--
+      0.4.0: zoom buttons over the org chart. Off by default, so a form that
+      has the chart today keeps the height it has.
+    -->
+    <property name="showZoom"
+              display-name-key="showZoom_Name"
+              description-key="showZoom_Desc"
               of-type="TwoOptions"
               usage="input"
               required="false"

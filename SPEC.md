@@ -3,8 +3,9 @@
 A record's place in its hierarchy — ancestors above, children below — from its parent lookup.
 
 Bound to a self-referential `Lookup.Simple` — `Account.parentaccountid`, a custom
-table's *Parent* column — and read-only: it never writes the column it is bound
-to. The bound column is the whole configuration: the target table comes from
+table's *Parent* column. It writes nothing unless the maker turns on
+`changeParent` (0.4.0), and then only the column it is bound to, on the record
+the form is open on. The bound column is the whole configuration: the target table comes from
 `getTargetEntityType()`, the column to filter children on from
 `attributes.LogicalName`, the record's own parent from `raw[0]`, and the record's
 own id from `mode.contextInfo.entityId`.
@@ -27,13 +28,29 @@ the wrong way cuts the feature. Zoom rests on C1, already measured.
 
 | # | Question | Decides | Answer |
 | --- | --- | --- | --- |
-| H1 | `raw` on every pass, on a record with a parent and on one without: P6 saw `[]` on the first pass of a record whose parent is set. Does a later pass fill it, and can *no parent* be told from *not told yet*? | whether the control can trust the form's value, or must ask the server | |
-| H2 | `getOutputs` with `[{ id, name, entityType }]`: what the form's attribute holds, whether it is dirty, whether the platform's own copy of the field follows, and what the next pass hands back | the feature | |
-| H3 | The same with `[]` | *No parent* as a choice | |
-| H4 | What a save tells the control: is there a pass, how late, and what differs; and after a save the server refuses, what the form still holds | when the *not saved yet* mark goes | |
-| H5 | The server's answer when a record is put under itself, its child and its grandchild, on the hierarchical lookup and on a plain self-referential one (`msa_managingpartnerid`) | whether the control's own loop check is a courtesy or the only guard | |
-| H6 | The records with no parent, by both routes: rows, time, and the sign of a second page | where the choosing tree starts | |
-| H7 | `isControlDisabled` and `security` on an inactive record | when the button is not drawn | |
+| H1 | `raw` on every pass, on a record with a parent and on one without: P6 saw `[]` on the first pass of a record whose parent is set. Does a later pass fill it, and can *no parent* be told from *not told yet*? | whether the control can trust the form's value, or must ask the server | **Filled on the first pass, this time.** With a parent set, pass 1 already had it (City Power & Light; a throwaway account); with none, `[]` on every pass. P6 (2026-09-17) saw `[]` on the first pass with a parent set, so an empty lookup is taken as *no parent* only after the control has seen a parent in it or taken one off itself; until then the server decides. Entries carry `id` (bare, lower-case), `name` and `entityType`, plus private keys nobody should read. |
+| H2 | `getOutputs` with `[{ id, name, entityType }]`: what the form's attribute holds, whether it is dirty, whether the platform's own copy of the field follows, and what the next pass hands back | the feature | **Works.** The form's attribute takes the new parent and is dirty, the form is dirty, and one pass about 100 ms later hands it back (`updatedProperties` `["layout","value","parameters"]`). The server keeps the old parent until a save. Whether a second copy of the field on the same form follows was not tested: this form has one. |
+| H3 | The same with `[]` | *No parent* as a choice | **Works.** The attribute becomes `null` and dirty, a pass brings `raw: []`, and once saved the server's parent is null. |
+| H4 | What a save tells the control: is there a pass, how late, and what differs; and after a save the server refuses, what the form still holds | when the *not saved yet* mark goes | **Nothing says "saved"; asking does.** A good save sends 2–3 passes with `updatedProperties` `["value","parameters"]`, the same as an edit. A read of the record started at each of three passes already had the new parent (answered 70–115 ms later), so one read per pass while the mark is on settles it. **A refused save sends no pass at all**: `data.save()` rejects (2147747079, `0x80040507`, *You are attempting to create a parent or link a record with itself…*), the form shows its own dialog, and **after it closes the field still holds the refused parent, dirty**. 0.3 meanwhile drew the server's tree, which contradicts the field: so 0.4.0 draws the form's. |
+| H5 | The server's answer when a record is put under itself, its child and its grandchild, on the hierarchical lookup and on a plain self-referential one (`msa_managingpartnerid`) | whether the control's own loop check is a courtesy or the only guard | **The server refuses every loop, on both.** Hierarchical `parentaccountid`, under itself, its child or its grandchild: 400 `0x80040507` *Creating this parental association would create a loop in Accounts hierarchy.* Plain `msa_managingpartnerid`, to itself or straight back: 400 `0x80040387` *…would create a loop in this entity hierarchy.* The control's check is a courtesy: it says so before the save, by name. |
+| H6 | The records with no parent, by both routes: rows, time, and the sign of a second page | where the choosing tree starts | **Both answer, and there are too many to list.** FetchXML: 130 ms, 50 rows, `fetchXmlPagingCookie` set and **no `nextLink`**. OData: 124 ms, 50 rows, `nextLink` set and no cookie. Some have no name, and those sort first. So: named records only, the first page, and a search box for the rest. |
+| H7 | `isControlDisabled` and `security` on an inactive record | when the button is not drawn | **`isControlDisabled` is true and `security.editable` is still true** (`secured: false`), so the button reads both. `raw: []` there: that record has no parent. |
+
+**Environment:** the account form *Information* in the default environment of
+the test tenant, 2026-12-18, the 0.3.5 build imported over 0.3.3 and driven
+from the browser pane. Three throwaway accounts were created for it, re-parented,
+saved, refused, and deleted the same day. H5 ran as Web API `PATCH`es from the
+console; H4's refusal through the form's own save. Two things the run taught the
+runner: the environment `pac` is signed in to was **not** the one with the form,
+so the first import went to the wrong place (pass `--environment`, and check the
+form carries the control before importing); and the form would not save the
+throwaway accounts until their required columns were filled.
+
+**What the answers changed.** H4 and H5 together added a step nobody had
+planned: the tree is drawn from the **form's** parent, with the record moved and
+*New parent not saved yet* beside the button, because the server's tree is the
+wrong one from the moment a parent is chosen until it is saved, and for as long
+as a refused value stays in the field. H6 added the search box. Nothing was cut.
 
 ## Measured — the 0.2.9 probe (for 0.3.0: an org chart, pictures, one tab stop)
 

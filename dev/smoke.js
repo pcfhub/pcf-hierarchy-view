@@ -981,6 +981,193 @@ check('the chart takes the user\'s direction back on each card', quiet(() => ser
 }))).includes('dir="rtl"'));
 check('a card is one height whatever it holds: the name, up to three details, the footer, room for a picture', chartModule.cardHeight(0, false) === 64 && chartModule.cardHeight(2, false) === 96 && chartModule.cardHeight(0, true) === 76 && chartModule.cardHeight(9, false) === 112);
 
+/* ---------------------------------------------------- 0.4.0: the zoom */
+{
+    const Z = pure('chart/zoom');
+
+    check('zoom steps up and down, and stops at each end', Z.zoomIn(1) === 1.25 && Z.zoomOut(1) === 0.8 && Z.zoomIn(1.5) === 1.5 && Z.zoomOut(0.4) === 0.4);
+    check('from a fit between two steps it goes to the nearest one either way', Z.zoomIn(0.73) === 0.8 && Z.zoomOut(0.73) === 0.67);
+    check('each end says so', Z.canZoomIn(1.25) && !Z.canZoomIn(1.5) && Z.canZoomOut(0.5) && !Z.canZoomOut(0.4));
+    check('fit never enlarges, never leaves a scrollbar, and never goes below the smallest step', Z.fitZoom(400, 900) === 1 && Z.fitZoom(1200, 900) === 0.75 && Z.fitZoom(1201, 900) * 1201 <= 900 && Z.fitZoom(9000, 900) === 0.4);
+    check('fit before the width is known is actual size', Z.fitZoom(1200, 0) === 1 && Z.fitZoom(0, 900) === 1);
+    check('a zoom keeps the middle of the view in the middle', Z.keepMiddle(500, 400, 2000, 1, 0.5) === 150 && Z.keepMiddle(150, 400, 2000, 0.5, 1) === 500);
+    check('and stays inside what can scroll', Z.keepMiddle(1600, 400, 2000, 1, 0.4) === 400 && Z.keepMiddle(0, 400, 2000, 1, 1.25) === 50 && Z.keepMiddle(300, 900, 1000, 1, 0.5) === 0);
+
+    const zoomable = (extra) => quiet(() => server.renderToStaticMarkup(React.createElement(chartModule.ChartView, {
+        rows, positions: places, domId: (id) => `c-${id}`, activeId: 'c1', sourceKey: 'k', currentId: 'c1', isRTL: false,
+        showImage: true, showZoom: false, imageUrl: (n) => (n.id === 'p1' ? 'https://org.example/Image/p1' : undefined), label: 'Parent Account', strings,
+        canOpenRecord: true, containerProps: { ref: null, tabIndex: 0, 'aria-activedescendant': 'c-c1' }, fill: componentModule.fill,
+        onSelect: () => {}, onToggle: () => {}, onRetry: () => {}, onShowAll: () => {}, onOpen: () => {}, ...extra,
+    })));
+    check('zoom off: the chart\'s markup is what 0.3 drew, with nothing added', zoomable({}) === chartMarkup && !zoomable({}).includes('HierarchyView-zoom'));
+    const zoomed = zoomable({ showZoom: true });
+    check(
+        'zoom on: one labelled group of four buttons ahead of the chart',
+        zoomed.startsWith('<div class="HierarchyView-zoom" role="group" aria-label="resx:HierarchyView_Zoom">') && zoomed.endsWith(chartMarkup)
+            && (zoomed.slice(0, -chartMarkup.length).match(/data-fluent="Button"/g) || []).length === 4,
+        zoomed.slice(0, 200),
+    );
+    check('at actual size the canvas carries no transform', !zoomed.includes('scale('));
+}
+
+/* ------------------------------------------- 0.4.0: choosing the parent */
+
+const ON = { ...LOOKUP, contextInfo: { entityId: 'c1', entityTypeName: 'account' }, inputs: { changeParent: true } };
+
+{
+    const off = mount({ ...LOOKUP });
+    check('off, the component is told nothing about the form\'s parent and cannot change it', off.props().changeParent === null && off.props().formParent === undefined && off.props().formParentName === '');
+    check('off, the key is the one 0.3 built: the parent is in it and no word of choosing', off.props().sourceKey.split('|')[4] === 'p1' && !off.props().sourceKey.includes('choose'));
+    check('off, an unsaved record has nothing to resolve', mount({ ...LOOKUP, contextInfo: null }).props().resolve === null);
+    check('blank and the harness\'s "false" are off', mount({ ...LOOKUP, inputs: { changeParent: null } }).props().changeParent === null && mount({ ...LOOKUP, inputs: { changeParent: 'false' } }).props().changeParent === null);
+    check('off, no button is drawn', !(renderDeep(off.element) || '').includes('HierarchyView-bar'));
+
+    const on = mount(ON);
+    check('on, it can; and the form\'s parent and its name go down', typeof on.props().changeParent === 'function' && on.props().formParent === 'p1' && on.props().formParentName === 'Contoso Europe');
+    check('on, the button is drawn from the .resx', (renderDeep(on.element) || '').includes('resx:HierarchyView_ChooseParent'));
+    check('a read-only form cannot — and an inactive record is one, though its column says editable (H7)', mount({ ...ON, disabled: true }).props().changeParent === null);
+    check('nor a user without update on the column', mount({ ...ON, security: 'read-only' }).props().changeParent === null);
+    check('and then no button is drawn', !(renderDeep(mount({ ...ON, disabled: true }).element) || '').includes('HierarchyView-bar'));
+    check('a record not saved yet can be given one', (() => {
+        const m = mount({ ...ON, contextInfo: null });
+        return m.props().mode === 'save-first' && typeof m.props().changeParent === 'function' && typeof m.props().resolve === 'function';
+    })());
+    check('…and says which, since it has no tree to show it in', (renderDeep(mount({ ...ON, contextInfo: null, getString: (k) => (k === 'HierarchyView_ParentIs' ? 'Parent: {0}' : `resx:${k}`) }).element) || '').includes('Parent: Contoso Europe'));
+
+    /* The round trip, against the rig's form. */
+    const form = host.createForm({ fixture: JSON.parse(JSON.stringify(fixture)), entity: 'account', id: 'c1' });
+    const m = mount({ ...ON, value: form.value() });
+    const key = m.props().sourceKey;
+    const before = m.props().pass;
+
+    check('it writes nothing until somebody chooses', JSON.stringify(m.outputs()) === '{}' && m.notifications() === 0);
+    m.props().changeParent({ id: 'o1', name: 'Contoso Americas' });
+    check(
+        'choosing notifies once, with one lookup value: id, name and the target table',
+        m.notifications() === 1 && JSON.stringify(m.outputs()) === JSON.stringify({ value: [{ id: 'o1', name: 'Contoso Americas', entityType: 'account' }] }),
+        JSON.stringify(m.outputs()),
+    );
+    form.take(m.outputs());
+    const back = m.update({ value: form.value() });
+    check('the form hands it back: the same key, so nothing is resolved again, and the new parent', back.props.sourceKey === key && back.props.formParent === 'o1' && back.props.pass === before + 1, `${back.props.sourceKey} / ${back.props.formParent}`);
+    check('once the form has it the control says nothing more, so a later pass cannot write it twice', JSON.stringify(m.outputs()) === '{}');
+
+    m.props().changeParent(null);
+    check('no parent is an empty array, which clears a lookup; null would leave it (H3)', JSON.stringify(m.outputs()) === '{"value":[]}');
+    form.take(m.outputs());
+    check('and an empty lookup is then "no parent"', m.update({ value: form.value() }).props.formParent === null);
+
+    const first = mount({ ...ON, value: [] });
+    check('a lookup that arrives empty is not yet "no parent": the server decides (P6)', first.props().formParent === undefined);
+    check('…it is once it has held one', first.update({ value: [{ id: 'p1', name: 'Contoso Europe', entityType: 'account' }] }).props.formParent === 'p1' && first.update({ value: [] }).props.formParent === null);
+    check('…and another record starts again', first.update({ value: [], contextInfo: { entityId: 'k1', entityTypeName: 'account' } }).props.formParent === undefined);
+}
+
+async function choosing() {
+    const F = load('data/formParent');
+    const PP = load('components/ParentPicker');
+    const ids = (nodes) => nodes.map((n) => `${n.id}${n.childCount === null ? '' : `:${n.childCount}`}`).join(',');
+
+    /* ------------------------------------------------------ the queries */
+    check(
+        'the records with no parent, named, by name — FetchXML',
+        Q.rootsFetchXml({ ...q, details: [] }) === "<fetch><entity name='account'><attribute name='accountid'/><attribute name='name'/><attribute name='parentaccountid'/>"
+            + "<attribute name='accountid' rowaggregate='CountChildren' alias='children'/>"
+            + "<filter><condition attribute='parentaccountid' operator='null'/><condition attribute='name' operator='not-null'/></filter><order attribute='name'/></entity></fetch>",
+        Q.rootsFetchXml({ ...q, details: [] }),
+    );
+    check('…and OData', Q.rootsOData({ ...q, details: [] }) === '?$select=accountid,name,parentaccountid&$filter=_parentaccountid_value eq null and name ne null&$orderby=name asc', Q.rootsOData({ ...q, details: [] }));
+    check(
+        'a search term cannot leave its quotes, or its place in the URL',
+        Q.searchOData({ ...q, details: [] }, "O'Neil & Sons #1").includes("contains(name,'O''Neil%20%26%20Sons%20%231')"),
+        Q.searchOData({ ...q, details: [] }, "O'Neil & Sons #1"),
+    );
+    check('whether it is saved is asked with one column', Q.parentSelect(q) === '?$select=accountid,parentaccountid');
+    check('a hit names its parent by the formatted value, never by an id', R.parentNameOf(row, 'parentaccountid') === 'Contoso' && R.parentNameOf({ _parentaccountid_value: 'x' }, 'parentaccountid') === '');
+
+    /* --------------------------------------------------- the two sources */
+    for (const [route, create] of [['FetchXML', D.createFetchXmlSource], ['OData', D.createODataSource]]) {
+        const calls = [];
+        const site = { fixture, calls, clientUrl: host.nextClientUrl() };
+        const make = (extra) => create({ webAPI: host.createContext(site).webAPI, q: { ...q, details: [] }, recordId: 'c1', parentId: null, maxChildren: 50, ...extra });
+        const source = make();
+
+        check(`${route}: the chain of any record, not only the form's`, (await source.chainOf('o2')).map((n) => n.id).join(',') === 'r1,o1,o2');
+        check(`${route}: the tops of the table`, (await source.loadRoots()).children.map((n) => n.id).join(',') === 'r1');
+
+        const hits = await source.search('fra');
+        check(`${route}: a search says whose child each hit is`, JSON.stringify(hits.hits.map((h) => [h.node.id, h.parentName])) === '[["s1","Contoso Europe"]]' && hits.truncated === false, JSON.stringify(hits.hits));
+        check(`${route}: …and asks for twenty`, calls[calls.length - 1].endsWith(` max=${D.SEARCH_MAX}")`), calls[calls.length - 1]);
+        check(`${route}: the saved parent is one small read`, await source.savedParent() === 'p1' && calls[calls.length - 1].startsWith('webAPI.retrieveRecord("account c1 ?$select=accountid,parentaccountid'), calls[calls.length - 1]);
+
+        // Twenty-one tops: a page and a sign of more, whichever sign the route has (H6).
+        const many = JSON.parse(JSON.stringify(fixture));
+        for (let i = 0; i < 20; i += 1) many.tables.account.push({ accountid: `t${i}`, name: `Top ${i}`, _parentaccountid_value: null });
+        many.tables.account.push({ accountid: 'nameless', name: null, _parentaccountid_value: null });
+        const cut = await create({ webAPI: host.createContext({ ...site, fixture: many }).webAPI, q: { ...q, details: [] }, recordId: 'c1', parentId: null, maxChildren: 5 }).loadRoots();
+        check(`${route}: a table with more tops than the page says so, and leaves the nameless out`, cut.children.length === 5 && cut.truncated === true && !cut.children.some((n) => n.id === 'nameless'));
+    }
+
+    /* ------------------------------------------- the tree as the form has it */
+    const site = { fixture, clientUrl: host.nextClientUrl() };
+    const live = { webAPI: host.createContext(site).webAPI, q: { ...q, details: [] }, recordId: 'c1', parentId: null, maxChildren: 50 };
+    const fx = D.createFetchXmlSource(live);
+
+    for (const same of [undefined, 'p1']) {
+        const v = await F.asOnForm(fx, same);
+        check(`form parent ${same === undefined ? 'not told' : 'the saved one'}: the server's tree, untouched`, v.source === fx && !v.unsaved && !v.loop && ids(v.chain) === 'r1:2,p1:2,c1:2' && JSON.stringify(v.saved) === '{"id":"p1","name":"Contoso Europe"}');
+    }
+
+    const moved = await F.asOnForm(fx, 'o1');
+    check('a new parent: its chain, the record under it, the counts moved with it, and the old one by name to go back to',
+        moved.unsaved && !moved.loop && ids(moved.chain) === 'r1:2,o1:2,c1:2' && moved.chain[2].parentId === 'o1' && moved.saved.name === 'Contoso Europe', ids(moved.chain));
+    check('the old parent\'s children without it', ids((await moved.source.loadChildren('p1')).children) === 's1:0', ids((await moved.source.loadChildren('p1')).children));
+    check('the new parent\'s with it', ids((await moved.source.loadChildren('o1')).children) === 'o2:0,c1:2' || ids((await moved.source.loadChildren('o1')).children) === 'c1:2,o2:0', ids((await moved.source.loadChildren('o1')).children));
+    check('…in its place by name', (await moved.source.loadChildren('o1')).children.map((n) => n.name).join() === [...(await moved.source.loadChildren('o1')).children.map((n) => n.name)].sort((a, b) => a.localeCompare(b)).join());
+    check('a family above both is recounted too', ids((await moved.source.loadChildren('r1')).children) === 'o1:2,p1:1', ids((await moved.source.loadChildren('r1')).children));
+    moved.settle();
+    check('once it is saved the server\'s answers are taken as they come', ids((await moved.source.loadChildren('p1')).children) === 'c1:2,s1:0');
+
+    const top = await F.asOnForm(fx, null);
+    check('no parent: the record alone at the top', top.unsaved && ids(top.chain) === 'c1:2' && top.chain[0].parentId === null && ids((await top.source.loadChildren('p1')).children) === 's1:0');
+
+    for (const [id, what] of [['c1', 'itself'], ['k1', 'its child'], ['g1', 'its grandchild']]) {
+        const v = await F.asOnForm(fx, id);
+        check(`a form holding ${what} as the parent is a loop: the saved tree is kept and the control says so`, v.loop && v.unsaved && v.source === fx && ids(v.chain) === 'r1:2,p1:2,c1:2');
+    }
+    const unread = await F.asOnForm({ ...fx, chainOf: () => Promise.reject(new Error('Refused.')) }, 'secret');
+    check('a new parent the user cannot read starts the chain at the record, rather than failing it', unread.unsaved && !unread.loop && ids(unread.chain) === 'c1:2');
+    check('a record that is not in its table is still not found', (await F.asOnForm(D.createFetchXmlSource({ ...live, recordId: 'gone' }), 'p1')).chain.length === 0);
+    check('wouldLoop: anything above, or the thing itself', F.wouldLoop([mk('r1', null), mk('c1', 'r1')], 'r1') && F.wouldLoop([mk('c1', null)], 'c1') && !F.wouldLoop([mk('r1', null)], 'c1'));
+
+    /* ------------------------------------------------------- the chooser */
+    let st = T.reduce(T.initialState(PP.ROOT), { type: 'chainLoaded', chain: [PP.rootNode], initialDepth: 1 });
+    check('it starts by asking for the tops', JSON.stringify(T.pendingLoads(st)) === JSON.stringify([PP.ROOT]));
+    st = T.reduce(st, { type: 'childrenLoaded', id: PP.ROOT, children: [mk('r1', null, 2)], truncated: false, expandChildren: false });
+    st = T.reduce(T.reduce(st, { type: 'toggle', id: 'r1' }), { type: 'childrenLoaded', id: 'r1', children: [mk('c1', 'r1', 2), mk('o1', 'r1', 1)], truncated: false, expandChildren: false });
+    const show = (list) => list.map((r) => `${r.node.id}:${r.depth}:${r.isCurrent ? 'self' : r.hasChildren}`).join(' ');
+    check('the hidden top is never drawn; the record is marked, shut and has nothing to open', show(PP.chooserRows(st, 'c1')) === 'r1:0:yes c1:1:self o1:1:yes', show(PP.chooserRows(st, 'c1')));
+    const opened = T.reduce(T.reduce(st, { type: 'toggle', id: 'c1' }), { type: 'childrenLoaded', id: 'c1', children: [mk('k1', 'c1', 0)], truncated: false, expandChildren: false });
+    check('what sits below the record is never offered, even if it was loaded', show(PP.chooserRows(opened, 'c1')) === 'r1:0:yes c1:1:self o1:1:yes', show(PP.chooserRows(opened, 'c1')));
+    check('and for another record the same rows are all there', show(PP.chooserRows(opened, 'zz')) === 'r1:0:yes c1:1:yes k1:2:no o1:1:yes', show(PP.chooserRows(opened, 'zz')));
+    const keys = pure('tree/keyboard').onTreeKey(PP.chooserRows(st, 'c1'), 1, { key: 'Enter' }, null, 0);
+    check('Enter on the record itself chooses nothing', keys.handled && keys.open === null);
+    const found = PP.searchRows({ hits: [{ node: { ...mk('s1', 'p1'), details: [{ column: 'address1_city', text: 'Paris' }] }, parentName: 'Contoso Europe' }, { node: mk('r1', null), parentName: '' }], truncated: false }, 'r1', 'Under {0}');
+    check('a search is a flat list, each hit under its parent\'s name, the record itself marked', show(found) === 's1:0:no r1:0:self' && found[0].node.details.map((d) => d.text).join('|') === 'Under Contoso Europe|Paris' && found[1].node.details.length === 0);
+
+    const pickerMarkup = quiet(() => server.renderToStaticMarkup(React.createElement(PP.ParentPicker, {
+        resolve: () => Promise.resolve(fx), recordId: 'c1', hasParent: true, instance: 'i', showImage: false, imageUrl: () => undefined, strings, onChoose: () => {}, onCancel: () => {},
+    })));
+    check(
+        'the chooser is a labelled group: a labelled search, No parent, Cancel, and a status that is there from the start',
+        ['role="group" aria-label="resx:HierarchyView_ChooserTitle"', 'aria-label="resx:HierarchyView_SearchLabel"', 'resx:HierarchyView_NoParent', 'resx:HierarchyView_Cancel', 'role="status"'].every((part) => pickerMarkup.includes(part)),
+        pickerMarkup,
+    );
+    check('a record at the top is not offered No parent', !quiet(() => server.renderToStaticMarkup(React.createElement(PP.ParentPicker, {
+        resolve: () => Promise.resolve(fx), recordId: 'r1', hasParent: false, instance: 'i', showImage: false, imageUrl: () => undefined, strings, onChoose: () => {}, onCancel: () => {},
+    }))).includes('resx:HierarchyView_NoParent'));
+}
+
 /* ---------------------------------------------------- what destroy owes */
 
 /*
@@ -1106,12 +1293,32 @@ async function rigSelfCheck() {
     );
 
     const page = await ctx.webAPI.retrieveMultipleRecords('account', "?$select=accountid,name&$filter=_parentaccountid_value eq c1&$orderby=name asc", 1);
-    check('rig: maxPageSize truncates and says there is more', page.entities.length === 1 && typeof page.nextLink === 'string', JSON.stringify(page));
+    check('rig: maxPageSize truncates and says there is more', page.entities.length === 1 && typeof page.nextLink === 'string' && page.fetchXmlPagingCookie === undefined, JSON.stringify(page));
+    const fetched = await ctx.webAPI.retrieveMultipleRecords('account', "?fetchXml=<fetch><entity name='account'><attribute name='name'/></entity></fetch>", 1);
+    check('rig: …and by FetchXML says so with a cookie and no nextLink, as the server does (H6)', fetched.entities.length === 1 && typeof fetched.fetchXmlPagingCookie === 'string' && fetched.nextLink === undefined, JSON.stringify(fetched));
+
+    /* The form: what a control that writes its lookup is told, and what it is not. */
+    const copy = () => JSON.parse(JSON.stringify(fixture));
+    const form = host.createForm({ fixture: copy(), entity: 'account', id: 'c1' });
+    check('rig: a form starts with the server\'s parent, clean', form.value()[0].id === 'p1' && !form.dirty());
+    form.take({});
+    form.take({ value: undefined });
+    check('rig: no value is no change, and only [] clears', form.value()[0].id === 'p1' && form.take({ value: [] }).length === 0 && form.dirty());
+    form.take({ value: [{ id: 'o1', name: 'Contoso Americas', entityType: 'account' }] });
+    check('rig: until a save the server keeps the old parent', form.saved() === 'p1' && form.dirty());
+    await form.save();
+    check('rig: a save moves it', form.saved() === 'o1' && !form.dirty());
+    for (const [id, what] of [['c1', 'itself'], ['k1', 'its child'], ['g1', 'its grandchild']]) {
+        const looped = host.createForm({ fixture: copy(), entity: 'account', id: 'c1' });
+        looped.take({ value: [{ id, name: id, entityType: 'account' }] });
+        const refusal = await looped.save().then(() => null, (error) => error);
+        check(`rig: a save that puts a record under ${what} is refused, and the form keeps the refused value (H4, H5)`, refusal !== null && refusal.errorCode === 2147747079 && looped.saved() === 'p1' && looped.value()[0].id === id && looped.dirty());
+    }
 
     disposeAll();
 }
 
-sources().then(routes).then(rigSelfCheck).then(report, (error) => {
+sources().then(routes).then(choosing).then(rigSelfCheck).then(report, (error) => {
     check('the asynchronous half ran to the end', false, String(error && error.stack || error));
     report();
 });

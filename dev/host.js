@@ -82,6 +82,27 @@
         HierarchyView_Retry: "Try again",
         HierarchyView_ShowAll: "Show all children",
         HierarchyView_NotFound: "This record could not be found in its table.",
+        HierarchyView_ChooseParent: "Choose parent",
+        HierarchyView_ChooserTitle: "Choose the parent",
+        HierarchyView_SearchLabel: "Search by name",
+        HierarchyView_Choose: "Choose {0}",
+        HierarchyView_Cancel: "Cancel",
+        HierarchyView_NoParent: "No parent",
+        HierarchyView_Checking: "Checking…",
+        HierarchyView_Searching: "Searching…",
+        HierarchyView_Found: "Found: {0}",
+        HierarchyView_NothingFound: "No records found.",
+        HierarchyView_Under: "Under {0}",
+        HierarchyView_WouldLoop: "{0} is this record or sits below it, so it can’t be the parent.",
+        HierarchyView_NotSaved: "New parent not saved yet.",
+        HierarchyView_Undo: "Undo",
+        HierarchyView_ParentIs: "Parent: {0}",
+        HierarchyView_MoreRecords: "Showing the first {0}. Search by name to find others.",
+        HierarchyView_Zoom: "Zoom",
+        HierarchyView_ZoomIn: "Zoom in",
+        HierarchyView_ZoomOut: "Zoom out",
+        HierarchyView_ZoomReset: "{0}, back to actual size",
+        HierarchyView_ZoomFit: "Fit to width",
     };
 
     /**
@@ -712,7 +733,7 @@
         };
     }
 
-    /** The OData subset: `$select`, `$filter` (`and` of `x eq v`), `$orderby`, `$top`. */
+    /** The OData subset: `$select`, `$filter` (`and` of `x eq v` and `contains(x,'v')`), `$orderby`, `$top`. */
     function parseOData(query) {
         var part = function (name) {
             var m = query.match(new RegExp('[?&]\\' + name + '=([^&]*)'));
@@ -734,6 +755,10 @@
                 : [],
             conditions: filter
                 ? filter.split(/\s+and\s+/i).map(function (clause) {
+                    var f = clause.trim().match(/^contains\(([a-z0-9_]+),\s*'([\s\S]*)'\)$/i);
+                    if (f) {
+                        return { attribute: f[1], operator: 'contains', value: f[2].replace(/''/g, "'") };
+                    }
                     var m = clause.trim().match(/^_?([a-z0-9_]+?)(?:_value)?\s+(eq|ne)\s+(.+)$/i);
                     if (!m) {
                         return { attribute: clause, operator: 'unparsed', value: undefined };
@@ -831,6 +856,7 @@
                     case 'ne': case 'neq': return actual === null || actual === undefined || !same();
                     case 'null': return actual === null || actual === undefined;
                     case 'not-null': return actual !== null && actual !== undefined;
+                    case 'contains': return actual !== null && actual !== undefined && String(actual).toLowerCase().indexOf(String(wanted).toLowerCase()) !== -1;
                     case 'above': return ancestorsOf(rows, h, wanted).indexOf(row) !== -1;
                     case 'eq-or-above': return bareId(row[h.id]) === bareId(wanted) || ancestorsOf(rows, h, wanted).indexOf(row) !== -1;
                     case 'under': return descendantsOf(rows, h, wanted).indexOf(row) !== -1;
@@ -886,8 +912,11 @@
         var result = { entities: entities };
 
         if (page.length < matched.length) {
-            result.nextLink = (o.clientUrl || clientUrlFor(1)) + '/api/data/v9.2/' + entity + 's?$skiptoken=' + page.length;
-            if (isFetch) {
+            // One sign each, never both: FetchXML answered a cookie and no
+            // nextLink, OData a nextLink and no cookie (SPEC.md H6).
+            if (!isFetch) {
+                result.nextLink = (o.clientUrl || clientUrlFor(1)) + '/api/data/v9.2/' + entity + 's?$skiptoken=' + page.length;
+            } else {
                 result.fetchXmlPagingCookie = '<cookie page="1"><' + h.id + ' last="' + bareId(page[page.length - 1][h.id]) + '" /></cookie>';
             }
         }
@@ -1759,6 +1788,95 @@
     }
 
     /**
+     * A form holding one record, for a control that **writes** the lookup it is
+     * bound to. Not a form: the half-dozen things one does with a lookup that a
+     * control can get wrong, as measured on an account form
+     * (pcf-hierarchy-view 0.3.5 probe, 2026-12-18).
+     *
+     *   value()       what the next pass hands down as `raw`
+     *   take(outputs) what the form does after `notifyOutputChanged`: an
+     *                 array is written (`[]` clears), and **an absent or
+     *                 `undefined` value leaves the column alone** (H2, H3)
+     *   dirty()       the form holds something the server does not
+     *   saved()       the parent the server has, as an id or `null`
+     *   save()        writes it, or rejects
+     *
+     * Three things a control gets wrong when nobody told it:
+     *
+     * - **Nothing says a save happened.** The passes after one carry the same
+     *   `updatedProperties` as any edit (H4), so a *not saved yet* mark goes by
+     *   asking the server, and `save()` here returns no signal either.
+     * - **The server refuses a loop, hierarchical lookup or not** (H5), and says
+     *   so only at the save, with the fault below.
+     * - **After a refusal the form still holds the refused value**, dirty, and
+     *   sends no pass (H4). A tree drawn from the server alone then contradicts
+     *   the field it is bound to.
+     *
+     * `save()` writes into `options.fixture`: hand over a copy of a shared one.
+     */
+    function createForm(options) {
+        var fixture = options.fixture;
+        var entity = options.entity;
+        var h = hierarchyOf(fixture, entity);
+        var rows = fixture.tables[entity];
+        var column = '_' + (options.column || h.parent) + '_value';
+        var find = function (id) {
+            return rows.filter(function (row) { return bareId(row[h.id]) === bareId(id); })[0];
+        };
+        var record = find(options.id);
+        var reference = function () {
+            var id = record[column];
+
+            return id === null || id === undefined
+                ? []
+                : [{ id: bareId(id), name: (find(id) || {})[h.name] || '', entityType: entity }];
+        };
+        var held = reference();
+
+        return {
+            value: function () { return held; },
+            take: function (outputs) {
+                if (outputs && outputs.value !== undefined && outputs.value !== null) {
+                    held = outputs.value.map(function (entry) { return Object.assign({}, entry); });
+                }
+
+                return held;
+            },
+            dirty: function () { return JSON.stringify(held.map(function (e) { return bareId(e.id); })) !== JSON.stringify(reference().map(function (e) { return e.id; })); },
+            saved: function () { return record[column] === undefined ? null : record[column]; },
+            save: function () {
+                var next = held.length > 0 ? bareId(held[0].id) : null;
+                var at = next;
+                var seen = {};
+
+                while (at !== null && at !== undefined && !seen[at]) {
+                    if (at === bareId(record[h.id])) {
+                        return Promise.reject(webApiFault(
+                            2147747079,
+                            '',
+                            'You are attempting to create a parent or link a record with itself. This would create a circular reference, which is not allowed. You must select a different parent.',
+                        ));
+                    }
+                    seen[at] = true;
+                    at = bareId((find(at) || {})[column]);
+                }
+
+                record[column] = next;
+
+                var shown = column + '@OData.Community.Display.V1.FormattedValue';
+
+                if (next === null) {
+                    delete record[shown];
+                } else {
+                    record[shown] = (find(next) || {})[h.name] || '';
+                }
+
+                return Promise.resolve();
+            },
+        };
+    }
+
+    /**
      * Capture the constructor the bundle registers when it loads.
      *
      * `pcf-scripts` emits `registerControl('PCFHub.HierarchyView', ctor)`
@@ -1786,6 +1904,7 @@
         DEFAULTS: DEFAULTS,
         FORM_FACTORS: FORM_FACTORS,
         createContext: createContext,
+        createForm: createForm,
         captureRegistration: captureRegistration,
         nextClientUrl: nextClientUrl,
         clientUrlFor: clientUrlFor,

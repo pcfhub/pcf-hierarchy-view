@@ -82,7 +82,7 @@
     <value>親の参照</value>
   </data>
   <data name="value_Desc" xml:space="preserve">
-    <value>同じテーブルの親レコードへの参照（例：親アカウント）。コントロールはここから階層を読み取り、書き込みは行いません。</value>
+    <value>このテーブル自身の親レコードへの検索列（例: 親取引先企業）。コントロールはここから階層を読み取り、親の選択を有効にした場合にのみ書き込みます。</value>
   </data>
 
   <data name="detailColumns_Name" xml:space="preserve">
@@ -172,5 +172,80 @@
   </data>
   <data name="HierarchyView_NotFound" xml:space="preserve">
     <value>このレコードはテーブル内に見つかりませんでした。</value>
+  </data>
+  <data name="changeParent_Name" xml:space="preserve">
+    <value>親を選択する</value>
+  </data>
+  <data name="changeParent_Desc" xml:space="preserve">
+    <value>このレコードに新しい親を設定するボタンを追加します。テーブルのレコードのツリーから、または名前の検索で選べます。保存はフォームが行います。既定ではオフです。</value>
+  </data>
+  <data name="showZoom_Name" xml:space="preserve">
+    <value>ズーム ボタン</value>
+  </data>
+  <data name="showZoom_Desc" xml:space="preserve">
+    <value>組織図の上に、縮小、拡大、実際のサイズに戻す、幅に合わせるの各ボタンを追加します。既定ではオフです。</value>
+  </data>
+  <data name="HierarchyView_ChooseParent" xml:space="preserve">
+    <value>親を選択</value>
+  </data>
+  <data name="HierarchyView_ChooserTitle" xml:space="preserve">
+    <value>親を選択</value>
+  </data>
+  <data name="HierarchyView_SearchLabel" xml:space="preserve">
+    <value>名前で検索</value>
+  </data>
+  <data name="HierarchyView_Choose" xml:space="preserve">
+    <value>{0} を選択</value>
+  </data>
+  <data name="HierarchyView_Cancel" xml:space="preserve">
+    <value>キャンセル</value>
+  </data>
+  <data name="HierarchyView_NoParent" xml:space="preserve">
+    <value>親なし</value>
+  </data>
+  <data name="HierarchyView_Checking" xml:space="preserve">
+    <value>確認しています…</value>
+  </data>
+  <data name="HierarchyView_Searching" xml:space="preserve">
+    <value>検索しています…</value>
+  </data>
+  <data name="HierarchyView_Found" xml:space="preserve">
+    <value>{0} 件見つかりました</value>
+  </data>
+  <data name="HierarchyView_NothingFound" xml:space="preserve">
+    <value>レコードが見つかりません。</value>
+  </data>
+  <data name="HierarchyView_Under" xml:space="preserve">
+    <value>{0} の下</value>
+  </data>
+  <data name="HierarchyView_WouldLoop" xml:space="preserve">
+    <value>{0} はこのレコード自身またはその下位にあるため、親にできません。</value>
+  </data>
+  <data name="HierarchyView_NotSaved" xml:space="preserve">
+    <value>新しい親はまだ保存されていません。</value>
+  </data>
+  <data name="HierarchyView_Undo" xml:space="preserve">
+    <value>元に戻す</value>
+  </data>
+  <data name="HierarchyView_ParentIs" xml:space="preserve">
+    <value>親: {0}</value>
+  </data>
+  <data name="HierarchyView_MoreRecords" xml:space="preserve">
+    <value>最初の {0} 件を表示しています。ほかのレコードは名前で検索してください。</value>
+  </data>
+  <data name="HierarchyView_Zoom" xml:space="preserve">
+    <value>ズーム</value>
+  </data>
+  <data name="HierarchyView_ZoomIn" xml:space="preserve">
+    <value>拡大</value>
+  </data>
+  <data name="HierarchyView_ZoomOut" xml:space="preserve">
+    <value>縮小</value>
+  </data>
+  <data name="HierarchyView_ZoomReset" xml:space="preserve">
+    <value>{0}、実際のサイズに戻す</value>
+  </data>
+  <data name="HierarchyView_ZoomFit" xml:space="preserve">
+    <value>幅に合わせる</value>
   </data>
 </root>

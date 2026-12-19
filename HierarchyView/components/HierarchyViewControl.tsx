@@ -1,10 +1,13 @@
 import * as React from 'react';
 import { Avatar, Button, FluentProvider, Spinner, webDarkTheme, webLightTheme } from '@fluentui/react-components';
+import { asOnForm, FormView, ParentRef } from '../data/formParent';
 import { faultMessage, HierarchySource } from '../data/HierarchyData';
-import { Buffer } from '../lib/tree-keys/typeAhead';
-import { canOpen, onTreeKey, positions } from '../tree/keyboard';
-import { initialState, pendingLoads, reduce, relativeDepth, visibleRows, VisibleRow } from '../tree/reducer';
+import { canOpen, positions } from '../tree/keyboard';
+import { initialState, reduce, relativeDepth, visibleRows, VisibleRow } from '../tree/reducer';
 import { ChartView } from './ChartView';
+import { ParentPicker } from './ParentPicker';
+import { useNodeLoads } from './useNodeLoads';
+import { useTreeFocus } from './useTreeFocus';
 
 /** Every sentence the control can show, already resolved from the .resx. */
 export interface Strings {
@@ -27,6 +30,36 @@ export interface Strings {
     retry: string;
     showAll: string;
     notFound: string;
+    // 0.4.0: choosing the parent.
+    chooseParent: string;
+    chooserTitle: string;
+    searchLabel: string;
+    /** `{0}` is the record's name. */
+    choose: string;
+    cancel: string;
+    noParent: string;
+    checking: string;
+    searching: string;
+    /** `{0}` is a number. */
+    found: string;
+    nothingFound: string;
+    /** `{0}` is the parent's name. */
+    under: string;
+    /** `{0}` is the name of the record that cannot be the parent. */
+    wouldLoop: string;
+    notSaved: string;
+    undo: string;
+    /** `{0}` is the chosen parent's name, on a record not saved yet. */
+    parentIs: string;
+    /** `{0}` is a number. */
+    moreRecords: string;
+    // 0.4.0: the chart's zoom.
+    zoom: string;
+    zoomIn: string;
+    zoomOut: string;
+    /** `{0}` is the zoom, with its percent sign. */
+    zoomReset: string;
+    zoomFit: string;
 }
 
 /** What the control has decided about the host, before any query runs. */
@@ -66,6 +99,24 @@ export interface IProps {
     /** `true`, `false`, or `undefined` for a host that publishes no theme. */
     dark: boolean | undefined;
     allocatedWidth: number | null;
+    /** 0.4.0: zoom buttons over the org chart. */
+    showZoom: boolean;
+    /**
+     * 0.4.0: what the form holds in the bound lookup — an id, `null` for a
+     * parent taken off, `undefined` when the form has not said or choosing is
+     * turned off, and then the server alone decides, as before 0.4.0.
+     */
+    formParent: string | null | undefined;
+    /** Its name, for a record with no tree to show it in. */
+    formParentName: string;
+    /** 0.4.0: gives the form a new parent; `null` when choosing is off or the column is read-only. */
+    changeParent: ((next: ParentRef | null) => void) | null;
+    /**
+     * Goes up on every pass. A save sends passes and nothing in them says it
+     * was one (SPEC.md H4), so while a parent is unsaved each pass is a reason
+     * to ask the server.
+     */
+    pass: number;
     strings: Strings;
 }
 
@@ -81,9 +132,6 @@ export const fill = (template: string, value: string | number): string => templa
 export const NARROW_BELOW = 480;
 
 let instances = 0;
-
-/** Rows a Page Up or Page Down moves: about a screenful of 36px rows. */
-const PAGE = 10;
 
 /**
  * A picture's address. The Web API answers it relative (`/Image/download.aspx?…`,
@@ -109,21 +157,25 @@ const Chevron = (): React.ReactElement => (
 export function HierarchyViewControl(props: IProps): React.ReactElement | null {
     const [state, dispatch] = React.useReducer(reduce, props.currentId, initialState);
     const source = React.useRef<HierarchySource | null>(null);
-    /*
-     * Ids with a load in flight. The reducer marks them `loading` too, but a
-     * dispatch from inside an effect re-runs the effect before the loop below
-     * has finished, and a set the loop owns is what keeps the second run from
-     * asking for the same children twice.
-     */
-    const inflight = React.useRef(new Set<string>());
     const rootRef = React.useRef<HTMLDivElement>(null);
     const [narrow, setNarrow] = React.useState(false);
-    const { mode, resolve, sourceKey, initialDepth } = props;
+    const { mode, resolve, sourceKey, initialDepth, formParent, formParentName } = props;
     const instance = React.useRef(`HierarchyView-${(instances += 1)}`).current;
-    const containerRef = React.useRef<HTMLDivElement & HTMLUListElement>(null);
-    const [focusId, setFocusId] = React.useState<string | null>(null);
-    const [focused, setFocused] = React.useState(false);
-    const typed = React.useRef<Buffer | null>(null);
+    const [view, setView] = React.useState<FormView | null>(null);
+    const [choosing, setChoosing] = React.useState(false);
+    const chooseButton = React.useRef<HTMLButtonElement>(null);
+    /*
+     * The tree follows the form's value and nothing else. A parent just chosen
+     * comes back in a pass about a tenth of a second later (H2), and a copy
+     * held here meanwhile would be wrong for good the day a form script puts
+     * the old parent back: no pass would ever contradict it.
+     */
+    const treeKey = formParent === undefined ? sourceKey : `${sourceKey}|${formParent ?? 'none'}`;
+    const inflight = useNodeLoads(state, dispatch, source, (id) => {
+        const depth = relativeDepth(state, id);
+
+        return depth !== null && depth >= 0 && depth + 1 < initialDepth;
+    });
 
     /*
      * Start over whenever the source changes. The `alive` flag is what keeps a
@@ -135,7 +187,8 @@ export function HierarchyViewControl(props: IProps): React.ReactElement | null {
 
         dispatch({ type: 'reset', currentId: props.currentId });
         source.current = null;
-        inflight.current.clear();
+        inflight.clear();
+        setView(null);
 
         if (!resolve || mode !== 'live') {
             return undefined;
@@ -147,13 +200,13 @@ export function HierarchyViewControl(props: IProps): React.ReactElement | null {
                     return null;
                 }
 
-                source.current = resolved;
-
-                return resolved.loadChain();
+                return asOnForm(resolved, formParent);
             })
-            .then((chain) => {
-                if (alive && chain !== null) {
-                    dispatch({ type: 'chainLoaded', chain, initialDepth });
+            .then((loaded) => {
+                if (alive && loaded !== null) {
+                    source.current = loaded.source;
+                    setView(loaded);
+                    dispatch({ type: 'chainLoaded', chain: loaded.chain, initialDepth });
                 }
             })
             .catch((error: unknown) => {
@@ -167,47 +220,45 @@ export function HierarchyViewControl(props: IProps): React.ReactElement | null {
         };
         // `currentId` and `initialDepth` are folded into `sourceKey` by index.ts.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [sourceKey, mode, resolve]);
+    }, [treeKey, mode, resolve]);
 
     /*
-     * Load whatever is open and unloaded. Runs after every state change and
-     * marks each node `loading` first, so a second pass finds nothing pending.
+     * Saved yet? Asked on every pass while a parent is unsaved. On the form
+     * every pass after a save found the new parent on the server already
+     * (H4), so one small read settles it and nothing polls.
      */
     React.useEffect(() => {
-        const current = source.current;
-
-        if (!current || !state.ready) {
-            return;
+        if (view === null || !view.unsaved) {
+            return undefined;
         }
 
-        pendingLoads(state).forEach((id) => {
-            if (inflight.current.has(id)) {
-                return;
-            }
+        let alive = true;
 
-            inflight.current.add(id);
-            dispatch({ type: 'loading', id });
+        view.source.savedParent().then(
+            (id) => {
+                if (alive && id === (formParent ?? null)) {
+                    view.settle();
+                    setView({ ...view, unsaved: false, loop: false });
+                }
+            },
+            () => undefined,
+        );
 
-            const depth = relativeDepth(state, id);
-            const expandChildren = depth !== null && depth >= 0 && depth + 1 < initialDepth;
+        return () => {
+            alive = false;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [props.pass, view]);
 
-            current
-                .loadChildren(id)
-                .then((result) => {
-                    if (source.current === current) {
-                        dispatch({ type: 'childrenLoaded', id, children: result.children, truncated: result.truncated, expandChildren });
-                    }
-                })
-                .catch((error: unknown) => {
-                    if (source.current === current) {
-                        dispatch({ type: 'loadFailed', id, message: faultMessage(error) });
-                    }
-                })
-                .then(() => {
-                    inflight.current.delete(id);
-                });
-        });
-    }, [state, initialDepth]);
+    // Closing the chooser puts the keyboard back on the button that opened it.
+    const wasChoosing = React.useRef(false);
+
+    React.useEffect(() => {
+        if (wasChoosing.current && !choosing) {
+            chooseButton.current?.focus({ preventScroll: true });
+        }
+        wasChoosing.current = choosing;
+    }, [choosing]);
 
     /*
      * Narrow is measured off the root's own width, never off a media query
@@ -237,89 +288,26 @@ export function HierarchyViewControl(props: IProps): React.ReactElement | null {
     const places = React.useMemo(() => positions(rows), [rows]);
     const strings = props.strings;
 
-    /*
-     * The row that has the tree's focus: the one the keys last moved to, or —
-     * before any key, or when that row has gone shut under a closed parent —
-     * the record the form is open on.
-     */
-    let focusIndex = focusId === null ? -1 : rows.findIndex((row) => row.node.id === focusId);
-    if (focusIndex < 0) {
-        focusIndex = Math.max(0, rows.findIndex((row) => row.isCurrent));
-    }
-    const activeId = rows.length > 0 ? rows[focusIndex].node.id : null;
-    const domId = (id: string): string => `${instance}-${id}`;
-
-    // Keep the row a key moved to in sight — only while the tree has focus, so
-    // a load or a re-render never scrolls the form under somebody reading it.
-    React.useEffect(() => {
-        if (!focused || activeId === null) {
-            return;
-        }
-        const element = containerRef.current?.ownerDocument.getElementById(domId(activeId));
-        element?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [activeId, focused]);
-
-    if (!props.visible) {
-        return null;
-    }
-
     const openRecord = (id: string): void => {
         if (props.openRecord) {
             props.openRecord(id).catch(() => undefined);
         }
     };
 
-    const onKeyDown = (event: React.KeyboardEvent): void => {
-        const outcome = onTreeKey(
-            rows,
-            focusIndex,
-            { key: event.key, ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey },
-            typed.current,
-            Date.now(),
-            PAGE,
-        );
+    // The one tab stop, for either layout.
+    const { activeId, domId, select, containerProps } = useTreeFocus(rows, instance, dispatch, openRecord);
 
-        if (!outcome.handled) {
-            return;
+    if (!props.visible) {
+        return null;
+    }
+
+    const parentNow = formParent === undefined ? view?.saved?.id ?? null : formParent;
+    const change = (next: ParentRef | null): void => {
+        setChoosing(false);
+
+        if ((next?.id ?? null) !== parentNow) {
+            props.changeParent?.(next);
         }
-
-        event.preventDefault();
-        typed.current = outcome.buffer;
-        setFocusId(rows[outcome.focus].node.id);
-        outcome.effects.forEach((effect) => dispatch(effect));
-        if (outcome.open !== null) {
-            openRecord(outcome.open);
-        }
-    };
-
-    /*
-     * A press on a row or a card selects it and keeps the keyboard on the
-     * tree. Without the preventDefault, the chevron or Show all under the
-     * pointer takes focus on mousedown — tabIndex -1 still does — and when it
-     * unmounts, as Show all does, focus falls to the page and the arrows stop
-     * (walkthrough on the form, 0.3.0). The tree is focused without scrolling
-     * the form.
-     */
-    const select = (id: string, event?: React.MouseEvent): void => {
-        if (event) {
-            if (event.button !== 0) {
-                return;
-            }
-            event.preventDefault();
-            containerRef.current?.focus({ preventScroll: true });
-        }
-        setFocusId(id);
-    };
-
-    // The one tab stop, for either layout: the rows are never focused themselves.
-    const containerProps = {
-        ref: containerRef,
-        tabIndex: 0,
-        'aria-activedescendant': activeId === null ? undefined : domId(activeId),
-        onKeyDown,
-        onFocus: () => setFocused(true),
-        onBlur: () => setFocused(false),
     };
 
     const theme = props.theme ?? (props.dark ? webDarkTheme : webLightTheme);
@@ -336,12 +324,20 @@ export function HierarchyViewControl(props: IProps): React.ReactElement | null {
         <p className="HierarchyView-message" role={role}>{text}</p>
     );
 
+    const canChoose = props.changeParent !== null && resolve !== null && (mode === 'live' || mode === 'save-first');
     let body: React.ReactNode;
 
     switch (mode) {
         case 'no-access': body = message(strings.noAccess); break;
         case 'not-available': body = message(strings.notAvailable); break;
-        case 'save-first': body = message(strings.saveFirst); break;
+        case 'save-first':
+            body = (
+                <>
+                    {formParentName !== '' && message(fill(strings.parentIs, formParentName))}
+                    {message(strings.saveFirst)}
+                </>
+            );
+            break;
         case 'not-a-lookup': body = message(strings.notALookup); break;
         default:
             if (!state.ready) {
@@ -362,10 +358,11 @@ export function HierarchyViewControl(props: IProps): React.ReactElement | null {
                         positions={places}
                         domId={domId}
                         activeId={activeId}
-                        sourceKey={sourceKey}
+                        sourceKey={treeKey}
                         currentId={props.currentId}
                         isRTL={props.isRTL}
                         showImage={props.showImage}
+                        showZoom={props.showZoom}
                         imageUrl={(node) => pictureUrl(node.image, props.clientUrl)}
                         label={props.label}
                         strings={strings}
@@ -406,7 +403,43 @@ export function HierarchyViewControl(props: IProps): React.ReactElement | null {
     return (
         <FluentProvider theme={theme} dir={props.isRTL ? 'rtl' : 'ltr'} className={className}>
             <div className="HierarchyView-root" ref={rootRef}>
-                {body}
+                {canChoose && choosing && resolve !== null ? (
+                    <ParentPicker
+                        resolve={resolve}
+                        recordId={mode === 'live' ? props.currentId : ''}
+                        hasParent={parentNow !== null}
+                        instance={instance}
+                        showImage={props.showImage}
+                        imageUrl={(node) => pictureUrl(node.image, props.clientUrl)}
+                        strings={strings}
+                        onChoose={change}
+                        onCancel={() => setChoosing(false)}
+                    />
+                ) : (
+                    <>
+                        {canChoose && (
+                            <div className="HierarchyView-bar">
+                                <Button ref={chooseButton} appearance="subtle" size="small" onClick={() => setChoosing(true)}>
+                                    {strings.chooseParent}
+                                </Button>
+                                {mode === 'live' && view?.unsaved && (
+                                    <span
+                                        className={`HierarchyView-unsaved${view.loop ? ' HierarchyView-unsaved--loop' : ''}`}
+                                        role={view.loop ? 'alert' : 'status'}
+                                    >
+                                        {view.loop ? fill(strings.wouldLoop, formParentName || '—') : strings.notSaved}
+                                    </span>
+                                )}
+                                {mode === 'live' && view?.unsaved && view.saved !== undefined && (
+                                    <Button appearance="transparent" size="small" onClick={() => change(view.saved ?? null)}>
+                                        {strings.undo}
+                                    </Button>
+                                )}
+                            </div>
+                        )}
+                        {body}
+                    </>
+                )}
             </div>
         </FluentProvider>
     );

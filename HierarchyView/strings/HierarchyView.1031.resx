@@ -82,7 +82,7 @@
     <value>Übergeordnete Suche</value>
   </data>
   <data name="value_Desc" xml:space="preserve">
-    <value>Die Suche nach dem übergeordneten Datensatz derselben Tabelle – zum Beispiel „Übergeordnete Firma“. Das Steuerelement liest die Hierarchie daraus und schreibt nie hinein.</value>
+    <value>Die Suche zum übergeordneten Datensatz derselben Tabelle, zum Beispiel „Übergeordnete Firma“. Das Steuerelement liest daraus die Hierarchie und ändert sie nur, wenn die Auswahl des übergeordneten Datensatzes aktiviert ist.</value>
   </data>
 
   <data name="detailColumns_Name" xml:space="preserve">
@@ -172,5 +172,80 @@
   </data>
   <data name="HierarchyView_NotFound" xml:space="preserve">
     <value>Dieser Datensatz wurde in seiner Tabelle nicht gefunden.</value>
+  </data>
+  <data name="changeParent_Name" xml:space="preserve">
+    <value>Übergeordneten Datensatz auswählen</value>
+  </data>
+  <data name="changeParent_Desc" xml:space="preserve">
+    <value>Fügt eine Schaltfläche hinzu, die diesem Datensatz einen neuen übergeordneten Datensatz gibt: aus einer Struktur der Datensätze der Tabelle oder über die Suche nach dem Namen. Das Formular speichert ihn. Standardmäßig aus.</value>
+  </data>
+  <data name="showZoom_Name" xml:space="preserve">
+    <value>Zoomschaltflächen</value>
+  </data>
+  <data name="showZoom_Desc" xml:space="preserve">
+    <value>Fügt über dem Organigramm Schaltflächen zum Verkleinern, Vergrößern, für die Originalgröße und zum Anpassen an die Breite hinzu. Standardmäßig aus.</value>
+  </data>
+  <data name="HierarchyView_ChooseParent" xml:space="preserve">
+    <value>Übergeordneten auswählen</value>
+  </data>
+  <data name="HierarchyView_ChooserTitle" xml:space="preserve">
+    <value>Übergeordneten Datensatz auswählen</value>
+  </data>
+  <data name="HierarchyView_SearchLabel" xml:space="preserve">
+    <value>Nach Namen suchen</value>
+  </data>
+  <data name="HierarchyView_Choose" xml:space="preserve">
+    <value>{0} auswählen</value>
+  </data>
+  <data name="HierarchyView_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="HierarchyView_NoParent" xml:space="preserve">
+    <value>Kein übergeordneter</value>
+  </data>
+  <data name="HierarchyView_Checking" xml:space="preserve">
+    <value>Wird geprüft…</value>
+  </data>
+  <data name="HierarchyView_Searching" xml:space="preserve">
+    <value>Suche läuft…</value>
+  </data>
+  <data name="HierarchyView_Found" xml:space="preserve">
+    <value>Gefunden: {0}</value>
+  </data>
+  <data name="HierarchyView_NothingFound" xml:space="preserve">
+    <value>Keine Datensätze gefunden.</value>
+  </data>
+  <data name="HierarchyView_Under" xml:space="preserve">
+    <value>Unter {0}</value>
+  </data>
+  <data name="HierarchyView_WouldLoop" xml:space="preserve">
+    <value>{0} ist dieser Datensatz oder liegt unter ihm und kann daher nicht übergeordnet sein.</value>
+  </data>
+  <data name="HierarchyView_NotSaved" xml:space="preserve">
+    <value>Neuer übergeordneter Datensatz noch nicht gespeichert.</value>
+  </data>
+  <data name="HierarchyView_Undo" xml:space="preserve">
+    <value>Rückgängig</value>
+  </data>
+  <data name="HierarchyView_ParentIs" xml:space="preserve">
+    <value>Übergeordnet: {0}</value>
+  </data>
+  <data name="HierarchyView_MoreRecords" xml:space="preserve">
+    <value>Die ersten {0} werden angezeigt. Suchen Sie nach dem Namen, um andere zu finden.</value>
+  </data>
+  <data name="HierarchyView_Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="HierarchyView_ZoomIn" xml:space="preserve">
+    <value>Vergrößern</value>
+  </data>
+  <data name="HierarchyView_ZoomOut" xml:space="preserve">
+    <value>Verkleinern</value>
+  </data>
+  <data name="HierarchyView_ZoomReset" xml:space="preserve">
+    <value>{0}, zurück zur Originalgröße</value>
+  </data>
+  <data name="HierarchyView_ZoomFit" xml:space="preserve">
+    <value>An Breite anpassen</value>
   </data>
 </root>

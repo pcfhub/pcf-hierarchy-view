@@ -121,5 +121,37 @@ export const childrenOData = (q: QueryShape, parentId: string): string =>
     + `&$filter=_${q.column}_value eq ${encodeURIComponent(parentId)}`
     + `&$orderby=${q.primaryName} asc`;
 
+/**
+ * 0.4.0: where the choosing tree starts — the records with no parent, by name.
+ *
+ * A record without a name is left out. Nulls sort first, so on the test
+ * environment a page of fifty opened on ten blank rows (SPEC.md H6), and a
+ * parent nobody can tell from the next is not one to choose.
+ */
+export const rootsFetchXml = (q: QueryShape): string =>
+    `<fetch><entity name='${q.entity}'>${attributesXml(q)}`
+    + `<filter><condition attribute='${q.column}' operator='null'/><condition attribute='${q.primaryName}' operator='not-null'/></filter>`
+    + `<order attribute='${q.primaryName}'/>`
+    + `</entity></fetch>`;
+
+/** The same by the fallback route. */
+export const rootsOData = (q: QueryShape): string =>
+    `?$select=${selectColumns(q).join(',')}`
+    + `&$filter=_${q.column}_value eq null and ${q.primaryName} ne null`
+    + `&$orderby=${q.primaryName} asc`;
+
+/**
+ * 0.4.0: the records whose name contains what was typed. OData on both
+ * routes: nothing here needs a hierarchical operator. The quote is doubled
+ * before the encoding, which leaves `'` alone (pcf-lookup-search's rule).
+ */
+export const searchOData = (q: QueryShape, term: string): string =>
+    `?$select=${selectColumns(q).join(',')}`
+    + `&$filter=contains(${q.primaryName},'${encodeURIComponent(term.replace(/'/g, "''"))}')`
+    + `&$orderby=${q.primaryName} asc`;
+
+/** 0.4.0: the one column that says whether a new parent has been saved. */
+export const parentSelect = (q: QueryShape): string => `?$select=${q.primaryId},${q.column}`;
+
 /** The fallback route's one record: what `retrieveRecord` is asked for. */
 export const recordSelect = (q: QueryShape): string => `?$select=${selectColumns(q).join(',')}`;
