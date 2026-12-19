@@ -53,7 +53,7 @@ latter.
 
 ## Can people change the parent here?
 
-Yes, since 0.4.0: turn on **Choose the parent**. It changes the record the form
+Yes, since 0.4.2: turn on **Choose the parent**. It changes the record the form
 is open on, and the form saves it. To move another record, open that record.
 
 ## There is no Choose parent button.
@@ -96,7 +96,7 @@ section of its own with the label above, and the chart comes back.
 ## The chart is wider than the column. Where is the rest?
 
 Inside the control: it scrolls sideways, with a scrollbar under the cards. The
-arrow keys bring the record they move to into view. Since 0.4.0 you can turn on
+arrow keys bring the record they move to into view. Since 0.4.2 you can turn on
 **Zoom buttons** and press *Fit to width*.
 
 ## Pictures are on and every card shows initials.

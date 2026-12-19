@@ -10,7 +10,7 @@
  * that the ring is drawn on the active row while the tree has keyboard
  * focus.
  *
- * 0.4.0 adds two walks: choosing a parent from the keyboard alone — open,
+ * 0.4.2 adds two walks: choosing a parent from the keyboard alone — open,
  * search, pick, undo, save, a refusal, Escape and where focus goes after each
  * — against a page that takes the value back as a form does; and the zoom
  * buttons, with the record still in the middle. Real presses through the DevTools protocol (`dev/keys.js`, the
@@ -187,6 +187,7 @@ async function chooseWalk(chrome, port, hierarchical) {
     await press(chrome, 'Enter');
     s = await state((x) => x.form === 'p1' && x.rows.length > 2 && x.notice === null);
     check('and puts the old parent back', [s.form, s.notice, s.undo, s.rows.slice(0, 3)], ['p1', null, false, ['Holdings@1', 'Europe@2', 'Deutschland GmbH@3']]);
+    check('and leaves the keyboard on Choose parent, the Undo button being gone', s.focus, 'Choose parent');
 
     console.log(`choosing a parent, ${route} route: saving, and being refused`);
     s = await go('&pick=o1', (x) => x.notice !== null);

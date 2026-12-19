@@ -75,6 +75,20 @@ export function selectColumns(q: QueryShape): string[] {
     return out;
 }
 
+/**
+ * The same columns as an OData `$select` spells them: a lookup is
+ * `_<column>_value`.
+ *
+ * Its logical name is accepted there and answered with nothing — no value, no
+ * null, no error (measured on the Accounts form, 2026-12-18). Until 0.4.2 this
+ * route sent that name, so its walk up the tree stopped at the first parent
+ * and a lookup in `detailColumns` was always blank.
+ */
+export const odataColumns = (q: QueryShape): string =>
+    selectColumns(q)
+        .map((column) => (column === q.column || (q.lookups ?? []).indexOf(column) !== -1 ? `_${column}_value` : column))
+        .join(',');
+
 /** The alias `CountChildren` arrives under. */
 export const COUNT_ALIAS = 'children';
 
@@ -117,12 +131,12 @@ export const queryString = (xml: string): string =>
 
 /** The fallback route's children: an OData `$filter` on the lookup's `_value`. */
 export const childrenOData = (q: QueryShape, parentId: string): string =>
-    `?$select=${selectColumns(q).join(',')}`
+    `?$select=${odataColumns(q)}`
     + `&$filter=_${q.column}_value eq ${encodeURIComponent(parentId)}`
     + `&$orderby=${q.primaryName} asc`;
 
 /**
- * 0.4.0: where the choosing tree starts — the records with no parent, by name.
+ * 0.4.2: where the choosing tree starts — the records with no parent, by name.
  *
  * A record without a name is left out. Nulls sort first, so on the test
  * environment a page of fifty opened on ten blank rows (SPEC.md H6), and a
@@ -136,22 +150,22 @@ export const rootsFetchXml = (q: QueryShape): string =>
 
 /** The same by the fallback route. */
 export const rootsOData = (q: QueryShape): string =>
-    `?$select=${selectColumns(q).join(',')}`
+    `?$select=${odataColumns(q)}`
     + `&$filter=_${q.column}_value eq null and ${q.primaryName} ne null`
     + `&$orderby=${q.primaryName} asc`;
 
 /**
- * 0.4.0: the records whose name contains what was typed. OData on both
+ * 0.4.2: the records whose name contains what was typed. OData on both
  * routes: nothing here needs a hierarchical operator. The quote is doubled
  * before the encoding, which leaves `'` alone (pcf-lookup-search's rule).
  */
 export const searchOData = (q: QueryShape, term: string): string =>
-    `?$select=${selectColumns(q).join(',')}`
+    `?$select=${odataColumns(q)}`
     + `&$filter=contains(${q.primaryName},'${encodeURIComponent(term.replace(/'/g, "''"))}')`
     + `&$orderby=${q.primaryName} asc`;
 
-/** 0.4.0: the one column that says whether a new parent has been saved. */
-export const parentSelect = (q: QueryShape): string => `?$select=${q.primaryId},${q.column}`;
+/** 0.4.2: the one column that says whether a new parent has been saved. */
+export const parentSelect = (q: QueryShape): string => `?$select=${q.primaryId},_${q.column}_value`;
 
 /** The fallback route's one record: what `retrieveRecord` is asked for. */
-export const recordSelect = (q: QueryShape): string => `?$select=${selectColumns(q).join(',')}`;
+export const recordSelect = (q: QueryShape): string => `?$select=${odataColumns(q)}`;

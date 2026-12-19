@@ -4,7 +4,7 @@ import { pendingLoads, TreeAction, TreeState } from '../tree/reducer';
 
 /**
  * Loads whatever is open and unloaded, for either tree: the record's own and,
- * since 0.4.0, the one a parent is chosen from. Runs after every state change
+ * since 0.4.2, the one a parent is chosen from. Runs after every state change
  * and marks each node `loading` first, so a second pass finds nothing pending.
  *
  * Ids with a load in flight are held apart from the reducer's own `loading`:

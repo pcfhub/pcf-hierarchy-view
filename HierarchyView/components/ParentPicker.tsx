@@ -87,7 +87,7 @@ export interface PickerProps {
 }
 
 /**
- * 0.4.0: choose the record's parent — from the table's records as a tree,
+ * 0.4.2: choose the record's parent — from the table's records as a tree,
  * from the top, or by typing part of a name. One press chooses: the value
  * only goes to the form, which says it is not saved and offers it back.
  */

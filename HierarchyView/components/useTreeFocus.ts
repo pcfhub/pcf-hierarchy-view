@@ -25,7 +25,7 @@ export interface TreeFocus {
 
 /**
  * 0.3.0's one tab stop, for any list of rows: the record's tree, its org
- * chart, and since 0.4.0 the tree a parent is chosen from. The rows are never
+ * chart, and since 0.4.2 the tree a parent is chosen from. The rows are never
  * focused themselves.
  */
 export function useTreeFocus(

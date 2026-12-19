@@ -428,8 +428,16 @@ check(
 
 check(
     'the fallback children query is OData on the lookup\'s _value, ordered by name',
-    Q.childrenOData(q, G1) === `?$select=accountid,name,parentaccountid,address1_city,revenue&$filter=_parentaccountid_value eq ${G1}&$orderby=name asc`,
+    Q.childrenOData(q, G1) === `?$select=accountid,name,_parentaccountid_value,address1_city,revenue&$filter=_parentaccountid_value eq ${G1}&$orderby=name asc`,
     Q.childrenOData(q, G1),
+);
+
+check(
+    'OData asks for every lookup by its _value name, the logical name being answered with nothing; FetchXML by the logical one',
+    Q.odataColumns({ ...q, details: ['address1_city', 'primarycontactid'], lookups: ['primarycontactid'], image: 'entityimage_url' })
+        === 'accountid,name,_parentaccountid_value,address1_city,_primarycontactid_value,entityimage_url'
+        && Q.childrenFetchXml({ ...q, details: ['primarycontactid'], lookups: ['primarycontactid'] }, G1).includes("<attribute name='primarycontactid'/>"),
+    Q.odataColumns({ ...q, details: ['address1_city', 'primarycontactid'], lookups: ['primarycontactid'], image: 'entityimage_url' }),
 );
 
 check(
@@ -834,6 +842,34 @@ async function routes() {
             && query.split("<attribute name='name'/>").length === 2,
         query,
     );
+    /*
+     * A lookup among the detail columns, on each route. The metadata says it
+     * is one; without that, or on a host that refuses to say, the card still
+     * has its other columns.
+     */
+    const peopled = JSON.parse(JSON.stringify(fixture));
+    peopled.tables.account.forEach((account) => {
+        account._primarycontactid_value = 'k1';
+        account['_primarycontactid_value@OData.Community.Display.V1.FormattedValue'] = 'Yvonne McKay';
+    });
+    for (const hierarchical of [true, false]) {
+        const people = mount({ ...LOOKUP, contextInfo: { entityId: 'c1', entityTypeName: 'account' }, fixture: peopled, hierarchical, clientUrl: host.nextClientUrl(), inputs: { detailColumns: 'primarycontactid,address1_city' } });
+        const from = await people.props().resolve();
+        const texts = (await from.loadChain()).map((n) => n.details.map((d) => d.text)[0]);
+        check(`${from.route}: a lookup among the detail columns shows its name`, from.route === (hierarchical ? 'fetchxml' : 'odata') && texts.length > 0 && texts.every((t) => t === 'Yvonne McKay'), JSON.stringify(texts));
+    }
+    check(
+        'a lookup is known by its type, in numbers, in words or by its targets — and nothing else is one',
+        [{ AttributeType: 6 }, { AttributeType: 9 }, { AttributeType: 1 }, { attributeDescriptor: { Type: 'owner' } }, { Targets: ['contact'] }].every(P.isLookup)
+            && ![undefined, null, {}, { AttributeType: 14, attributeDescriptor: { Type: 'string' } }, { Targets: [] }].some(P.isLookup),
+    );
+
+    const plainName = await host.createContext({ fixture: peopled, calls: [], clientUrl: host.nextClientUrl() }).webAPI.retrieveRecord('account', 'c1', '?$select=name,parentaccountid');
+    check('rig: a lookup selected by its logical name comes back as nothing at all, as the server answers it', !Object.keys(plainName).some((k) => /parentaccountid/.test(k)) && plainName.name !== undefined, JSON.stringify(plainName));
+    let refusedName = null;
+    await host.createContext({ fixture, calls: [], clientUrl: host.nextClientUrl() }).webAPI.retrieveRecord('account', 'c1', '?$select=_address1_city_value').catch((e) => { refusedName = e; });
+    check('rig: …and _x_value for a column that is no lookup is refused by name', /_address1_city_value/.test(refusedName?.message ?? ''), JSON.stringify(refusedName));
+
     check('utils.getEntityMetadata was asked for the primary columns', detailed.calls().some((c) => c === 'getEntityMetadata("account")'));
 
     const noUtils = mount({ ...LOOKUP, utils: false });
@@ -981,7 +1017,7 @@ check('the chart takes the user\'s direction back on each card', quiet(() => ser
 }))).includes('dir="rtl"'));
 check('a card is one height whatever it holds: the name, up to three details, the footer, room for a picture', chartModule.cardHeight(0, false) === 64 && chartModule.cardHeight(2, false) === 96 && chartModule.cardHeight(0, true) === 76 && chartModule.cardHeight(9, false) === 112);
 
-/* ---------------------------------------------------- 0.4.0: the zoom */
+/* ---------------------------------------------------- 0.4.2: the zoom */
 {
     const Z = pure('chart/zoom');
 
@@ -1010,7 +1046,7 @@ check('a card is one height whatever it holds: the name, up to three details, th
     check('at actual size the canvas carries no transform', !zoomed.includes('scale('));
 }
 
-/* ------------------------------------------- 0.4.0: choosing the parent */
+/* ------------------------------------------- 0.4.2: choosing the parent */
 
 const ON = { ...LOOKUP, contextInfo: { entityId: 'c1', entityTypeName: 'account' }, inputs: { changeParent: true } };
 
@@ -1076,13 +1112,13 @@ async function choosing() {
             + "<filter><condition attribute='parentaccountid' operator='null'/><condition attribute='name' operator='not-null'/></filter><order attribute='name'/></entity></fetch>",
         Q.rootsFetchXml({ ...q, details: [] }),
     );
-    check('…and OData', Q.rootsOData({ ...q, details: [] }) === '?$select=accountid,name,parentaccountid&$filter=_parentaccountid_value eq null and name ne null&$orderby=name asc', Q.rootsOData({ ...q, details: [] }));
+    check('…and OData', Q.rootsOData({ ...q, details: [] }) === '?$select=accountid,name,_parentaccountid_value&$filter=_parentaccountid_value eq null and name ne null&$orderby=name asc', Q.rootsOData({ ...q, details: [] }));
     check(
         'a search term cannot leave its quotes, or its place in the URL',
         Q.searchOData({ ...q, details: [] }, "O'Neil & Sons #1").includes("contains(name,'O''Neil%20%26%20Sons%20%231')"),
         Q.searchOData({ ...q, details: [] }, "O'Neil & Sons #1"),
     );
-    check('whether it is saved is asked with one column', Q.parentSelect(q) === '?$select=accountid,parentaccountid');
+    check('whether it is saved is asked with one column', Q.parentSelect(q) === '?$select=accountid,_parentaccountid_value');
     check('a hit names its parent by the formatted value, never by an id', R.parentNameOf(row, 'parentaccountid') === 'Contoso' && R.parentNameOf({ _parentaccountid_value: 'x' }, 'parentaccountid') === '');
 
     /* --------------------------------------------------- the two sources */
@@ -1093,12 +1129,16 @@ async function choosing() {
         const source = make();
 
         check(`${route}: the chain of any record, not only the form's`, (await source.chainOf('o2')).map((n) => n.id).join(',') === 'r1,o1,o2');
+        // Two levels down: the check is only as good as the walk above the pick.
+        const above = create({ webAPI: host.createContext(site).webAPI, q: { ...q, details: [] }, recordId: 'r1', parentId: null, maxChildren: 50 });
+        check(`${route}: a record two levels below this one is refused as its parent`, F.wouldLoop(await above.chainOf('o2'), 'r1') === true && F.wouldLoop(await source.chainOf('o2'), 'c1') === false);
+
         check(`${route}: the tops of the table`, (await source.loadRoots()).children.map((n) => n.id).join(',') === 'r1');
 
         const hits = await source.search('fra');
         check(`${route}: a search says whose child each hit is`, JSON.stringify(hits.hits.map((h) => [h.node.id, h.parentName])) === '[["s1","Contoso Europe"]]' && hits.truncated === false, JSON.stringify(hits.hits));
         check(`${route}: …and asks for twenty`, calls[calls.length - 1].endsWith(` max=${D.SEARCH_MAX}")`), calls[calls.length - 1]);
-        check(`${route}: the saved parent is one small read`, await source.savedParent() === 'p1' && calls[calls.length - 1].startsWith('webAPI.retrieveRecord("account c1 ?$select=accountid,parentaccountid'), calls[calls.length - 1]);
+        check(`${route}: the saved parent is one small read`, await source.savedParent() === 'p1' && calls[calls.length - 1].startsWith('webAPI.retrieveRecord("account c1 ?$select=accountid,_parentaccountid_value'), calls[calls.length - 1]);
 
         // Twenty-one tops: a page and a sign of more, whichever sign the route has (H6).
         const many = JSON.parse(JSON.stringify(fixture));

@@ -4,15 +4,15 @@ A record's place in its hierarchy — ancestors above, children below — from i
 
 Bound to a self-referential `Lookup.Simple` — `Account.parentaccountid`, a custom
 table's *Parent* column. It writes nothing unless the maker turns on
-`changeParent` (0.4.0), and then only the column it is bound to, on the record
+`changeParent` (0.4.2), and then only the column it is bound to, on the record
 the form is open on. The bound column is the whole configuration: the target table comes from
 `getTargetEntityType()`, the column to filter children on from
 `attributes.LogicalName`, the record's own parent from `raw[0]`, and the record's
 own id from `mode.contextInfo.entityId`.
 
-## Measured — the 0.3.5 probe (for 0.4.0: choose the parent from the tree)
+## Measured — the 0.3.5 probe (for 0.4.2: choose the parent from the tree)
 
-0.4.0 lets a maker turn on choosing the record's parent from a tree of the
+0.4.2 lets a maker turn on choosing the record's parent from a tree of the
 table's records, and turn on zoom in the org chart; both arrive switched off.
 Picked by the 34th demand run (2026-12-18): PCF Gallery's *Select a record for
 a lookup via a tree view* (9 votes), this control's own limitations (*You
@@ -31,7 +31,7 @@ the wrong way cuts the feature. Zoom rests on C1, already measured.
 | H1 | `raw` on every pass, on a record with a parent and on one without: P6 saw `[]` on the first pass of a record whose parent is set. Does a later pass fill it, and can *no parent* be told from *not told yet*? | whether the control can trust the form's value, or must ask the server | **Filled on the first pass, this time.** With a parent set, pass 1 already had it (City Power & Light; a throwaway account); with none, `[]` on every pass. P6 (2026-09-17) saw `[]` on the first pass with a parent set, so an empty lookup is taken as *no parent* only after the control has seen a parent in it or taken one off itself; until then the server decides. Entries carry `id` (bare, lower-case), `name` and `entityType`, plus private keys nobody should read. |
 | H2 | `getOutputs` with `[{ id, name, entityType }]`: what the form's attribute holds, whether it is dirty, whether the platform's own copy of the field follows, and what the next pass hands back | the feature | **Works.** The form's attribute takes the new parent and is dirty, the form is dirty, and one pass about 100 ms later hands it back (`updatedProperties` `["layout","value","parameters"]`). The server keeps the old parent until a save. Whether a second copy of the field on the same form follows was not tested: this form has one. |
 | H3 | The same with `[]` | *No parent* as a choice | **Works.** The attribute becomes `null` and dirty, a pass brings `raw: []`, and once saved the server's parent is null. |
-| H4 | What a save tells the control: is there a pass, how late, and what differs; and after a save the server refuses, what the form still holds | when the *not saved yet* mark goes | **Nothing says "saved"; asking does.** A good save sends 2–3 passes with `updatedProperties` `["value","parameters"]`, the same as an edit. A read of the record started at each of three passes already had the new parent (answered 70–115 ms later), so one read per pass while the mark is on settles it. **A refused save sends no pass at all**: `data.save()` rejects (2147747079, `0x80040507`, *You are attempting to create a parent or link a record with itself…*), the form shows its own dialog, and **after it closes the field still holds the refused parent, dirty**. 0.3 meanwhile drew the server's tree, which contradicts the field: so 0.4.0 draws the form's. |
+| H4 | What a save tells the control: is there a pass, how late, and what differs; and after a save the server refuses, what the form still holds | when the *not saved yet* mark goes | **Nothing says "saved"; asking does.** A good save sends 2–3 passes with `updatedProperties` `["value","parameters"]`, the same as an edit. A read of the record started at each of three passes already had the new parent (answered 70–115 ms later), so one read per pass while the mark is on settles it. **A refused save sends no pass at all**: `data.save()` rejects (2147747079, `0x80040507`, *You are attempting to create a parent or link a record with itself…*), the form shows its own dialog, and **after it closes the field still holds the refused parent, dirty**. 0.3 meanwhile drew the server's tree, which contradicts the field: so 0.4.2 draws the form's. |
 | H5 | The server's answer when a record is put under itself, its child and its grandchild, on the hierarchical lookup and on a plain self-referential one (`msa_managingpartnerid`) | whether the control's own loop check is a courtesy or the only guard | **The server refuses every loop, on both.** Hierarchical `parentaccountid`, under itself, its child or its grandchild: 400 `0x80040507` *Creating this parental association would create a loop in Accounts hierarchy.* Plain `msa_managingpartnerid`, to itself or straight back: 400 `0x80040387` *…would create a loop in this entity hierarchy.* The control's check is a courtesy: it says so before the save, by name. |
 | H6 | The records with no parent, by both routes: rows, time, and the sign of a second page | where the choosing tree starts | **Both answer, and there are too many to list.** FetchXML: 130 ms, 50 rows, `fetchXmlPagingCookie` set and **no `nextLink`**. OData: 124 ms, 50 rows, `nextLink` set and no cookie. Some have no name, and those sort first. So: named records only, the first page, and a search box for the rest. |
 | H7 | `isControlDisabled` and `security` on an inactive record | when the button is not drawn | **`isControlDisabled` is true and `security.editable` is still true** (`secured: false`), so the button reads both. `raw: []` there: that record has no parent. |
@@ -131,7 +131,7 @@ shape is needed, and P10: the truncation signal is the cookie, not `nextLink`).
 | P9 | `getTargetEntityType()` returns `account`; `raw[0].entityType` agrees; `getViewId()` | `resolveTarget()` | `getTargetEntityType()` = `account`. `raw[0].entityType` was `undefined` because `raw` was empty (P6). **`getViewId()` returned `null`**, not a string — the typings say string. |
 | P10 | With a FetchXML query and `maxPageSize = 1` on a node with two children: one row, and is `nextLink` or `fetchXmlPagingCookie` set | the *showing the first N* notice | One row. On a node with one child, no continuation; on a node with three, **`fetchXmlPagingCookie`** was set (a `<cookie pagenumber="2" pagingcookie="…">`) and `nextLink` stayed `undefined`. The `nextLink` key is always present on the result, undefined or not. The source reads either signal. |
 | P11 | `utils.getEntityMetadata('account')`: `PrimaryIdAttribute`, `PrimaryNameAttribute`, elapsed | the title column and the primary key | `PrimaryIdAttribute` = `accountid`, `PrimaryNameAttribute` = `name`, `EntitySetName` = `accounts`, in 2–3 ms; own keys are the private `_…` fields, so the read is by name. |
-| P12 | The fallback route: OData `$filter=_parentaccountid_value eq <id>` returns the children with formatted values; `retrieveRecord(parent, '?$select=…')` returns the parent | `childrenOData()`, the ancestor walk | `?$select=…&$filter=_parentaccountid_value eq <id>&$orderby=name asc` returned the children (`@odata.etag`, `accountid`, `name`, and the lookup omitted where null); `retrieveRecord(parent, ?$select=…)` returned the row with `@odata.context`, plus `merged` and `statecode` the platform adds unasked. |
+| P12 | The fallback route: OData `$filter=_parentaccountid_value eq <id>` returns the children with formatted values; `retrieveRecord(parent, '?$select=…')` returns the parent | `childrenOData()`, the ancestor walk | `?$select=…&$filter=_parentaccountid_value eq <id>&$orderby=name asc` returned the children (`@odata.etag`, `accountid`, `name`, and the lookup omitted where null); `retrieveRecord(parent, ?$select=…)` returned the row with `@odata.context`, plus `merged` and `statecode` the platform adds unasked. **Misread here (corrected 2026-12-18):** the lookup was not omitted *where null*, it was omitted everywhere, because `$select` had named it `parentaccountid`. See *What the build disagreed with*. |
 | P13 | `under` on the current record: the descendant count, as a sanity check on the tree the form shows | nothing — a cross-check | `under` on City Power & Light: 1 descendant; on Blue Yonder Airlines: 5 — consistent with the counts the aggregate gave. |
 
 ## Platform behaviour worth knowing
@@ -178,6 +178,30 @@ Both routes pass `maxChildren` as `maxPageSize` and stop there.
 
 ## What the build disagreed with
 
+- **A lookup has two names, and the fallback route sent the wrong one** (found
+  on the form, 2026-12-18; shipped since 0.1). An OData `$select` accepts
+  `parentaccountid` and answers it with nothing: no value, no null, no error.
+  Only `_parentaccountid_value` comes back. So on a table nobody marked
+  hierarchical the walk up the tree stopped at the first parent — that one came
+  off the form — and a lookup in `detailColumns` was blank. In 0.4 it would also
+  have left the loop check with nothing to check, on exactly the tables where the
+  server has no check of its own. Three things hid it: P12 saw the lookup missing
+  and read it as null; the rig answered either name; and the hub's stand-in, which
+  had it right, was "fixed" in #35. The control asks by the right name now
+  (`odataColumns`), which columns are lookups comes off the table's metadata, and
+  the rig is as strict as the server.
+- **The component kept its own copy of the parent just chosen, and must not**
+  (0.4.2). It was there to redraw before the form's pass came back, and its
+  comment said the hub's demo never writes a value back. The demo has since
+  2026-09-28. The copy was also wrong on a form: if a script put the old parent
+  back, no pass would ever contradict it, and the tree would show a parent the
+  record does not have. The form's value decides now, about 100 ms later.
+- **Two stand-ins were kinder or poorer than the platform** (0.4.2). The rig
+  answered a cut-off FetchXML page with a `nextLink` *and* a cookie; the server
+  sends only the cookie (H6), so a control reading the wrong one passed here. And
+  the Fluent stand-in's `Button` dropped its ref, so *the keyboard goes back to
+  the button* failed in the preview while the control was right. Both are fixed
+  here and in `_template`.
 - **The suite crashed on a plain object, not the control.** The rig's Web API
   methods read `if (fails()) return fails();` — two rejected promises where
   one was meant, the first unhandled — and Node reported an unhandled
@@ -219,7 +243,8 @@ instead of querying: a demo-only property in every maker's panel, and a demo
 that exercised none of the code a form runs. 0.2.0 removes it (the route, the
 parser, the `bad-sample` state and three strings per language) and ships
 `demo/accounts.json`, a `dataverse`-only fixture for the hub's stand-in
-Dataverse: twelve accounts in one tree, the form record on Contoso Deutschland
+Dataverse: twelve accounts in one tree (fourteen since 0.4.2, which adds a
+second tree to choose a parent from), the form record on Contoso Deutschland
 GmbH, the self-referential `parentaccountid` relationship, and
 `lookupTargets`/`boundColumns` so an empty lookup still names its table and the
 bound property names its real column.
@@ -238,9 +263,16 @@ Show all children on the ancestors.
 **What running it found, in the hub rather than here:** the stand-in answered
 `$select=parentaccountid` with `parentaccountid: null` instead of
 `_parentaccountid_value`, so every row read through `$select` lost its parent
-and the walk stopped at Contoso Europe. Fixed in #35. The control was right —
-the real Web API does rename a selected lookup — which is the kind of thing only
-running the real code against a stand-in could find.
+and the walk stopped at Contoso Europe. #35 changed the stand-in, on the belief
+that the Web API renames a selected lookup. **It does not, and the control was
+wrong** (2026-12-18, above): the stand-in should go back to answering that name
+with nothing. The control no longer depends on it either way.
+
+**0.4.2, 2026-12-18:** eight presets, in light and in dark, clean in the hub's
+harness run locally; choosing a parent, the loop refusal, *Undo* and *No parent*
+driven there with the real Fluent. The stand-in writes the output back, so the
+tree follows the choice as it does on a form; it has no save, so *not saved yet*
+stays until Undo.
 
 What it cannot show, and `demo.limitations` says so: the FetchXML route and its
 counts, a different record per preset (one fixture, one form record — the top
@@ -264,6 +296,14 @@ name of four or more words one initial ("C").
 
 ## Not verified
 
+- **A second copy of the lookup on the same form** following a parent chosen
+  here (H2 had one copy to look at).
+- **The chooser under a screen reader.** Its rows are the same tree pattern, its
+  search box is labelled, and results, checks and refusals are announced through
+  a status line and an alert; nobody has listened to it.
+- **Choosing on a table nobody flagged as hierarchical, on a form.** The route is
+  walked in the preview with real keys and in the hub's demo; the form's lookup
+  is the hierarchical one.
 - **Two instances on one form** (W8). Each instance prefixes its row ids
   with its own counter, so `aria-activedescendant` cannot name the other's
   row — asserted only in the rig.
@@ -277,11 +317,8 @@ name of four or more words one initial ("C").
 - **A Power Pages or phone host for the chart.** The phone client is below
   480px on most phones, so it would draw the tree.
 
-- **An unsaved record's `contextInfo`** — the *save the record first* state
-  was reached in the rig only; the form was not opened on a new account.
 - **What `openForm` resolves with** from a field control; the page had
   navigated before the promise settled.
-- **Whether `raw` fills on a later pass** (P6) — not watched, not needed.
 - An on-premises organisation URL with the organisation in the path
   (`https://host/org/api/data/…`) — `page.getClientUrl()` is preferred over a
   root-relative URL for that reason, following Data Table 0.5.0, but no
@@ -289,6 +326,35 @@ name of four or more words one initial ("C").
 - The phone client and Power Pages.
 - A hierarchy deeper than the platform's 100-recursion limit for hierarchical
   operators, and a node with more than 5,000 children.
+
+## Walkthrough — 0.4.0 to 0.4.2 on the form, 2026-12-18
+
+Walked by Claude in the browser pane on the account *Information* form, bound to
+*Parent Account*, with three throwaway accounts (A above B above C) that were
+deleted afterwards; *Choose the parent* and *Zoom buttons* were turned on for the
+walk and the form's XML put back byte for byte (compared by hash). Real clicks
+and keys; "the server" is a read of the record beside the form. Three builds,
+because a re-import at the same number is ignored and still reports success:
+**0.4.0** found the lookup read above, **0.4.1** the focus after *Undo*, and
+**0.4.2** is the release. After each import the first page load still ran the old
+bundle and the second the new one, so each build was recognised by its own code
+before anything was believed.
+
+| # | On the form | Expected | Answer |
+| --- | --- | --- | --- |
+| W1 | Both settings off | Nothing new, nothing dirty | Yes. |
+| W2 | *Choose parent* | The records with no parent, the keyboard in the search box | 50 rows, none without a name, and *Showing the first 50. Search by name to find others.* |
+| W3 | Search *ZZ Probe* | Each hit says whose child it is | **0.4.0 said nothing.** From 0.4.1, *Under ZZ Probe A*. |
+| W4 | On B, choose C, its own child | Refused, with the reason | *ZZ Probe C is this record or sits below it, so it can't be the parent.* Form clean, server unchanged. |
+| W5 | *No parent* | The tree redraws, *New parent not saved yet.*, the server unchanged | Yes; the form's value is null and dirty. |
+| W6 | *Undo* | The old parent back, the form clean | Yes, and the form is not dirty any more. **The keyboard fell to the page** in 0.4.1, the button having gone; 0.4.2 leaves it on *Choose parent*. |
+| W7 | *No parent*, then the form's *Save* | The mark goes by itself | 0.2 s after the server had it. A duplicate-detection dialog in between changed nothing. |
+| W8 | Choose A with the keyboard alone | Type, Down, Enter; the keyboard back on the button | Yes. Saved by the form's autosave, and the mark went. |
+| W9 | Choose A, put A under B behind the form's back, *Save* | The server refuses; the control does not claim it was saved | *You are attempting to create a parent or link a record with itself…* The mark stayed, and *Undo* put it right. |
+| W10 | A new, unsaved account | A parent can be chosen before the first save | *Parent: ZZ Probe A*, under it *Save the record to see its hierarchy.* Left unsaved. |
+| W11 | An inactive record | The tree and the zoom, no *Choose parent* | Yes. |
+| W12 | Zoom in twice | 150 %, the text redrawn and not stretched, the form not dirty | Yes; the button stops there. |
+| W13 | Ctrl+S with the keyboard on *Choose parent* | The form gets it | The key passes through untouched, as from the form's own fields; that it saves was not seen, autosave having been first. |
 
 ## Walkthrough — 0.3.0 to 0.3.2 on the form, 2026-10-15
 

@@ -18,7 +18,7 @@ const clamp = (raw: number | null | undefined, fallback: number, min: number, ma
 
 /**
  * A virtual (React) field control bound to a self-referential lookup. Unless
- * the maker turns on `changeParent` (0.4.0) it never writes: `getOutputs` is
+ * the maker turns on `changeParent` (0.4.2) it never writes: `getOutputs` is
  * empty, and the only thing it does with the bound value is read the parent
  * off it. With it on, the one thing it writes is that lookup, and the form
  * saves it.
@@ -69,7 +69,7 @@ export class HierarchyView implements ComponentFramework.ReactControl<IInputs, I
         this.target = host.target;
         this.readParent(host.recordId, host.parentId);
 
-        // `undefined` leaves the tree to the server, which is all it read before 0.4.0.
+        // `undefined` leaves the tree to the server, which is all it read before 0.4.2.
         const formParent = !choosing ? undefined : host.parentId ?? (this.emptyMeansNone ? null : undefined);
 
         let mode: Mode;
@@ -101,15 +101,15 @@ export class HierarchyView implements ComponentFramework.ReactControl<IInputs, I
             const parentId = choosing ? null : host.parentId;
 
             resolve = this.memo(key, async () => {
-                const primary = primaryColumns
-                    ? await primaryColumns(target).catch(() => ({ primaryId: `${target}id`, primaryName: 'name', primaryImage: null }))
-                    : { primaryId: `${target}id`, primaryName: 'name', primaryImage: null };
+                const unknown = { primaryId: `${target}id`, primaryName: 'name', primaryImage: null, lookups: [] };
+                const primary = primaryColumns ? await primaryColumns(target, details).catch(() => unknown) : unknown;
                 const q: QueryShape = {
                     entity: target,
                     primaryId: primary.primaryId,
                     primaryName: primary.primaryName,
                     column,
                     details: details.filter((name) => name !== primary.primaryId && name !== primary.primaryName),
+                    lookups: primary.lookups,
                     // No primary image, no select: the column would refuse the query (C3b).
                     image: showImage && primary.primaryImage ? `${primary.primaryImage}_url` : null,
                 };

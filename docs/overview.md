@@ -22,7 +22,7 @@ and it draws the record's position in that hierarchy: every ancestor up to the
 top, the record itself marked, and its children beneath it, each expandable
 one level at a time — as an indented tree, or since 0.3.0 as an **org chart**,
 top down, with each record's **picture** if you want them. Click a name to
-open that record. Since 0.4.0 it can also **give the record a new parent**, if
+open that record. Since 0.4.2 it can also **give the record a new parent**, if
 you turn that on.
 
 Model-driven apps removed their built-in hierarchy visualisation in October

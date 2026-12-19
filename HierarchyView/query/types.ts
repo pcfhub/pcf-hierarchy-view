@@ -16,6 +16,11 @@ export interface QueryShape {
     /** Extra columns shown on a card, already filtered to logical names. */
     details: string[];
     /**
+     * 0.4.2: which of `details` are lookups, off the table's metadata. OData
+     * has another name for those (`odataColumns`); FetchXML does not.
+     */
+    lookups?: string[];
+    /**
      * 0.3.0: the picture's URL column — the table's `PrimaryImageAttribute`
      * with `_url` (`entityimage_url`, `cll_photo_url`) — when `showImage` is
      * on and the table has one; otherwise absent. Never `entityimage_url` by

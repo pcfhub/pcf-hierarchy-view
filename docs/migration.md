@@ -1,7 +1,7 @@
 ---
 title: Migrating to 0.4
 description: What changed, and what a maker has to do about it.
-appliesTo: ">=0.4.0"
+appliesTo: ">=0.4.2"
 order: 9
 ---
 

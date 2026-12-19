@@ -1,5 +1,5 @@
 /**
- * 0.4.0: the hierarchy as the form has it, when the form holds a parent the
+ * 0.4.2: the hierarchy as the form has it, when the form holds a parent the
  * server does not have yet.
  *
  * A new parent chosen on the form is only in the form until a save (SPEC.md

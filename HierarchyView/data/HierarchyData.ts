@@ -33,7 +33,7 @@ export interface ChildrenResult {
     truncated: boolean;
 }
 
-/** 0.4.0: one record a search found, and whose child it is — two records can share a name. */
+/** 0.4.2: one record a search found, and whose child it is — two records can share a name. */
 export interface SearchHit {
     node: Node;
     parentName: string;
@@ -49,13 +49,13 @@ export interface HierarchySource {
     /** Top-most ancestor first, the current record last; empty if it was not found. */
     loadChain(): Promise<Node[]>;
     loadChildren(id: string): Promise<ChildrenResult>;
-    /** 0.4.0: the same chain for any record — what a new parent brings with it, and the loop check. */
+    /** 0.4.2: the same chain for any record — what a new parent brings with it, and the loop check. */
     chainOf(id: string): Promise<Node[]>;
-    /** 0.4.0: the records with no parent, where the choosing tree starts. */
+    /** 0.4.2: the records with no parent, where the choosing tree starts. */
     loadRoots(): Promise<ChildrenResult>;
-    /** 0.4.0: the records whose name contains `term`. */
+    /** 0.4.2: the records whose name contains `term`. */
     search(term: string): Promise<SearchResult>;
-    /** 0.4.0: the parent the server has for the current record now. */
+    /** 0.4.2: the parent the server has for the current record now. */
     savedParent(): Promise<string | null>;
 }
 

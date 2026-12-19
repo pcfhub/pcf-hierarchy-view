@@ -21,7 +21,7 @@ hierarchy on the form: every ancestor to the top, the record marked, its
 children beneath, each expandable one level at a time. Click a name to open
 that record. Model-driven apps removed their built-in hierarchy visualisation
 in October 2025; this is the replacement, on the form rather than behind a
-button. Since 0.4.0 it can also give the record a new parent, when the maker
+button. Since 0.4.2 it can also give the record a new parent, when the maker
 turns that on.
 
 Two decisions a reader will otherwise question. **It writes one thing, and only

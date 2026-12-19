@@ -21,6 +21,8 @@ export interface PrimaryColumns {
      * account's is a custom Image column, not `entityimage` (SPEC.md C3b).
      */
     primaryImage: string | null;
+    /** 0.4.2: which of the columns asked about are lookups; none where the host cannot say. */
+    lookups: string[];
 }
 
 export interface HostReading {
@@ -42,8 +44,8 @@ export interface HostReading {
     clientUrl: string | null;
     /** Opens a record, or `null` when the host cannot. */
     openRecord: ((id: string) => Promise<void>) | null;
-    /** Reads the table's primary columns, or `null` without the Utility feature. */
-    primaryColumns: ((target: string) => Promise<PrimaryColumns>) | null;
+    /** Reads the table's primary columns and which of `details` are lookups, or `null` without the Utility feature. */
+    primaryColumns: ((target: string, details: string[]) => Promise<PrimaryColumns>) | null;
     /** The maker's label, for the accessible name. */
     label: string;
     readable: boolean;
@@ -175,6 +177,17 @@ export function forgetHierarchical(): void {
 }
 
 /**
+ * Whether a metadata item is a lookup of any kind. `AttributeType` is 1
+ * customer, 6 lookup, 9 owner, and `attributeDescriptor.Type` the same in
+ * words (Accounts form, 2026-12-18); the hub's demo has neither and lists
+ * `Targets`.
+ */
+export const isLookup = (item: any): boolean =>
+    [1, 6, 9].indexOf(item?.AttributeType) !== -1
+    || ['lookup', 'customer', 'owner'].indexOf(item?.attributeDescriptor?.Type) !== -1
+    || (Array.isArray(item?.Targets) && item.Targets.length > 0);
+
+/**
  * `getEntityMetadata` resolves with a class instance whose public surface is
  * prototype getters — read by name, never through `Object.keys`.
  */
@@ -185,8 +198,9 @@ function primaryColumnsReader(context: ComponentFramework.Context<IInputs>): Hos
         return null;
     }
 
-    return (target: string) =>
-        utils.getEntityMetadata(target).then((metadata: any) => {
+    return (target: string, details: string[]) =>
+        // Never all or nothing: a host that refuses the columns still has the keys.
+        utils.getEntityMetadata(target, details).catch(() => utils.getEntityMetadata(target)).then((metadata: any) => {
             const primaryId = String(metadata?.PrimaryIdAttribute ?? '').toLowerCase();
             const primaryName = String(metadata?.PrimaryNameAttribute ?? '').toLowerCase();
             const primaryImage = String(metadata?.PrimaryImageAttribute ?? '').toLowerCase();
@@ -195,6 +209,7 @@ function primaryColumnsReader(context: ComponentFramework.Context<IInputs>): Hos
                 primaryId: isLogicalName(primaryId) ? primaryId : `${target}id`,
                 primaryName: isLogicalName(primaryName) ? primaryName : 'name',
                 primaryImage: isLogicalName(primaryImage) ? primaryImage : null,
+                lookups: details.filter((column) => isLookup(metadata?.Attributes?.get?.(column))),
             };
         });
 }

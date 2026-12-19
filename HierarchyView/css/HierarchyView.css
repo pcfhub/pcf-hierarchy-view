@@ -563,7 +563,7 @@
 }
 
 /*
- * 0.4.0: the line over the tree that opens the chooser, and says when the
+ * 0.4.2: the line over the tree that opens the chooser, and says when the
  * form holds a parent the server does not. It wraps: a two-column section is
  * narrow, and German is long.
  */
@@ -625,7 +625,7 @@
     overflow-y: auto;
 }
 
-/* 0.4.0: the zoom buttons, at the chart's trailing edge. */
+/* 0.4.2: the zoom buttons, at the chart's trailing edge. */
 .HierarchyView .HierarchyView-zoom {
     display: flex;
     align-items: center;

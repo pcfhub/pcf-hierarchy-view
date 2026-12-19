@@ -30,7 +30,7 @@ export interface Strings {
     retry: string;
     showAll: string;
     notFound: string;
-    // 0.4.0: choosing the parent.
+    // 0.4.2: choosing the parent.
     chooseParent: string;
     chooserTitle: string;
     searchLabel: string;
@@ -53,7 +53,7 @@ export interface Strings {
     parentIs: string;
     /** `{0}` is a number. */
     moreRecords: string;
-    // 0.4.0: the chart's zoom.
+    // 0.4.2: the chart's zoom.
     zoom: string;
     zoomIn: string;
     zoomOut: string;
@@ -99,17 +99,17 @@ export interface IProps {
     /** `true`, `false`, or `undefined` for a host that publishes no theme. */
     dark: boolean | undefined;
     allocatedWidth: number | null;
-    /** 0.4.0: zoom buttons over the org chart. */
+    /** 0.4.2: zoom buttons over the org chart. */
     showZoom: boolean;
     /**
-     * 0.4.0: what the form holds in the bound lookup — an id, `null` for a
+     * 0.4.2: what the form holds in the bound lookup — an id, `null` for a
      * parent taken off, `undefined` when the form has not said or choosing is
-     * turned off, and then the server alone decides, as before 0.4.0.
+     * turned off, and then the server alone decides, as before 0.4.2.
      */
     formParent: string | null | undefined;
     /** Its name, for a record with no tree to show it in. */
     formParentName: string;
-    /** 0.4.0: gives the form a new parent; `null` when choosing is off or the column is read-only. */
+    /** 0.4.2: gives the form a new parent; `null` when choosing is off or the column is read-only. */
     changeParent: ((next: ParentRef | null) => void) | null;
     /**
      * Goes up on every pass. A save sends passes and nothing in them says it
@@ -431,7 +431,15 @@ export function HierarchyViewControl(props: IProps): React.ReactElement | null {
                                     </span>
                                 )}
                                 {mode === 'live' && view?.unsaved && view.saved !== undefined && (
-                                    <Button appearance="transparent" size="small" onClick={() => change(view.saved ?? null)}>
+                                    <Button
+                                        appearance="transparent"
+                                        size="small"
+                                        onClick={() => {
+                                            change(view.saved ?? null);
+                                            // This button goes with the change it undoes, and would take the keyboard with it.
+                                            chooseButton.current?.focus({ preventScroll: true });
+                                        }}
+                                    >
                                         {strings.undo}
                                     </Button>
                                 )}

@@ -32,7 +32,7 @@ export interface ChartProps {
     currentId: string;
     isRTL: boolean;
     showImage: boolean;
-    /** 0.4.0: the zoom buttons over the chart. Off, the chart is drawn exactly as 0.3 drew it. */
+    /** 0.4.2: the zoom buttons over the chart. Off, the chart is drawn exactly as 0.3 drew it. */
     showZoom: boolean;
     imageUrl: (node: VisibleRow['node']) => string | undefined;
     label: string;

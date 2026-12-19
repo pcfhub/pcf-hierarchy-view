@@ -843,6 +843,22 @@
                 : webApiFault(2147879048, '', "Could not find a property named '" + missing + "' on type 'Microsoft.Dynamics.CRM." + entity + "'."));
         }
 
+        /*
+         * The other way round: `_x_value` for a column that is not a lookup
+         * is refused by name. Known from the fixture's rows, so only a column
+         * some row carries under its plain name is refused.
+         */
+        var notLookup = isFetch ? undefined : q.attributes.map(function (a) { return a.name; }).filter(function (name) {
+            var plain = /^_([a-z0-9_]+)_value$/.exec(name);
+            return plain
+                && !rows.some(function (row) { return Object.prototype.hasOwnProperty.call(row, name); })
+                && rows.some(function (row) { return Object.prototype.hasOwnProperty.call(row, plain[1]); });
+        })[0];
+
+        if (notLookup !== undefined) {
+            return Promise.reject(webApiFault(2147879048, '', "Could not find a property named '" + notLookup + "' on type 'Microsoft.Dynamics.CRM." + entity + "'."));
+        }
+
         var matched = rows.filter(function (row) {
             return q.conditions.every(function (c) {
                 var actual = valueOf(row, c.attribute);
@@ -891,7 +907,14 @@
                 var column = key.split('@')[0];
                 var keep = wanted.length === 0
                     || wanted.indexOf(column) !== -1
-                    || (column.charAt(0) === '_' && wanted.indexOf(column.replace(/^_|_value$/g, '')) !== -1)
+                    // A lookup answers to its logical name in FetchXML only.
+                    // In an OData `$select` that name is accepted and comes
+                    // back as nothing at all — no value, no null, no error —
+                    // and `_x_value` is the one that works (measured on an
+                    // account form, 2026-12-18). Answering both here is how
+                    // pcf-hierarchy-view shipped a walk up the tree that
+                    // stopped at the first parent.
+                    || (isFetch && column.charAt(0) === '_' && wanted.indexOf(column.replace(/^_|_value$/g, '')) !== -1)
                     || column === h.id;
 
                 if (keep && !(isFetch && (source[key] === null || source[key] === undefined))) {
@@ -1690,6 +1713,40 @@
                         Object.defineProperty(Metadata.prototype, 'PrimaryImageAttribute', {
                             get: function () {
                                 return o.primaryImageAttribute;
+                            },
+                        });
+
+                        /*
+                         * The columns the call ASKED for, as an item
+                         * collection, each with what says whether it is a
+                         * lookup — the OData route needs to know, because
+                         * `$select` answers a lookup only as `_x_value`.
+                         * 6 and `lookup` where the fixture's rows hold
+                         * `_x_value`, else 14 and `string`; a column no row
+                         * carries is absent, as one the server does not know
+                         * is (measured 2026-12-18).
+                         */
+                        Object.defineProperty(Metadata.prototype, 'Attributes', {
+                            get: function () {
+                                var rows = ((o.fixture && o.fixture.tables) || {})[entityName] || [];
+                                var items = (attributes || []).map(function (name) {
+                                    var has = function (key) {
+                                        return rows.some(function (row) { return Object.prototype.hasOwnProperty.call(row, key); });
+                                    };
+                                    var lookup = has('_' + name + '_value');
+
+                                    return lookup || has(name)
+                                        ? { LogicalName: name, AttributeType: lookup ? 6 : 14, attributeDescriptor: { LogicalName: name, Type: lookup ? 'lookup' : 'string' } }
+                                        : null;
+                                }).filter(Boolean);
+
+                                return {
+                                    get: function (name) {
+                                        return items.filter(function (item) { return item.LogicalName === name; })[0];
+                                    },
+                                    getAll: function () { return items.slice(); },
+                                    getLength: function () { return items.length; },
+                                };
                             },
                         });
 

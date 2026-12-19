@@ -1,5 +1,5 @@
 /**
- * 0.4.0: the org chart's zoom, as arithmetic. Pure — the component holds the
+ * 0.4.2: the org chart's zoom, as arithmetic. Pure — the component holds the
  * number and places what comes back, the suite proves the steps and the fit.
  *
  * The chart is drawn at its one size and scaled as a picture is, so a name is
@@ -7,7 +7,7 @@
  * of a wide family, not for reading more of a long name.
  */
 
-/** Where the two buttons stop, in order. 1 is the size every version before 0.4.0 drew. */
+/** Where the two buttons stop, in order. 1 is the size every version before 0.4.2 drew. */
 export const ZOOM_STEPS: readonly number[] = [0.4, 0.5, 0.67, 0.8, 1, 1.25, 1.5];
 
 const MIN = ZOOM_STEPS[0];
