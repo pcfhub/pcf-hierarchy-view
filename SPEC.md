@@ -296,12 +296,6 @@ name of four or more words one initial ("C").
 
 ## Not verified
 
-- **0.4.3's kept zoom, on a form.** The zoom used to live in the chart, which
-  leaves the page while the chooser is open and while a new tree loads, so each
-  choice, *Undo* and *Cancel* put it back to 100% — seen on the live demo of
-  0.4.2, and missed by W12, which zoomed and chose nothing. It is the control's
-  now, per record. Checked with real keys in the preview (`npm run keys`, *zoom,
-  and choosing a parent*) and in the hub's harness.
 - **A second copy of the lookup on the same form** following a parent chosen
   here (H2 had one copy to look at).
 - **The chooser under a screen reader.** Its rows are the same tree pattern, its
@@ -332,6 +326,31 @@ name of four or more words one initial ("C").
 - The phone client and Power Pages.
 - A hierarchy deeper than the platform's 100-recursion limit for hierarchical
   operators, and a node with more than 5,000 children.
+
+## Walkthrough — 0.4.3 on the form, 2026-12-19
+
+The zoom used to live in the chart, which leaves the page while the chooser is
+open and while a new tree loads, so each choice, *Undo* and *Cancel* put it back
+to 100%. Seen on the live demo of 0.4.2, and missed by W12 below, which zoomed
+and chose nothing. It is the control's now, per record. The preview
+(`npm run keys`, *zoom, and choosing a parent*) and the hub's harness have it too.
+
+Walked by Claude in the browser pane on the account *Information* form, chart
+layout, *Choose the parent* and *Zoom buttons* turned on for the walk, with three
+throwaway accounts (A above B above C). Afterwards the accounts were deleted and
+the form's XML put back (compared by hash). The server held the packed bundle
+(same SHA-256), and yet the first **two** page loads ran the old one with the old
+form; the third had both, recognised by the chart's `onZoom` prop.
+
+| # | On C, zoomed out to 67% | Expected | Answer |
+| --- | --- | --- | --- |
+| Z1 | *Choose parent*, then *Cancel* | 67% | Yes. |
+| Z2 | Choose A: typed, Down, Enter | A above C at 67%, not saved yet | Yes. |
+| Z3 | *Undo* | A, B, C at 67%, the form clean | Yes. |
+| Z4 | *No parent*, then *Undo* | C alone, then all three, both at 67% | Yes. |
+| Z5 | The form's own lookup set to A and back, by script | The tree follows at 67% | Yes. |
+| Z6 | Choose A, then the form's *Save* | Saved, the mark gone, 67% | Yes; through the duplicate-detection dialog, *Ignore and save*. |
+| Z7 | Open A from its card | Actual size | 100%. The form mounts a new control for it. |
 
 ## Walkthrough — 0.4.0 to 0.4.2 on the form, 2026-12-18
 
