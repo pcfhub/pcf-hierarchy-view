@@ -200,6 +200,13 @@
         window.__preview = {
             form: form,
             paint: paint,
+            /** The form moved to another record in the same page, the control kept: the next pass names it. */
+            open: function (id) {
+                options.contextInfo = { entityId: id, entityTypeName: 'account' };
+                form = host.createForm({ fixture: fixture, entity: 'account', id: id });
+                window.__preview.form = form;
+                paint();
+            },
             /** A save, with the passes that follow a good one and none after a refusal (H4). */
             save: function () {
                 return form.save().then(function () { paint(); paint(); return 'saved'; }, function (fault) { return fault.message; });

@@ -56,9 +56,10 @@ Each of these is a constraint that was chosen, not a defect waiting on a fix.
 - **Zooming shows the shape, not more text.** The buttons scale the whole chart,
   from 40% to 150%, so a long name is cut at the same letter at every size. *Fit
   to width* stops at 40%, where a very wide family still scrolls, and never
-  enlarges a small one. The zoom is not remembered: the next record opens at
-  actual size. Only what is loaded is drawn: an ancestor shows the branch you
-  are on until *Show all children*, as in the tree.
+  enlarges a small one. The zoom stays while the form is on the record, also
+  when its parent changes, and is not remembered after that: the next record
+  opens at actual size. Only what is loaded is drawn: an ancestor shows the
+  branch you are on until *Show all children*, as in the tree.
 - **Every card is one height**, the height the card with the most detail lines
   needs, so a level is one straight line. A long name is cut with an ellipsis
   and shown whole on hover; the tree wraps it instead.

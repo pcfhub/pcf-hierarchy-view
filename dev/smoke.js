@@ -1031,7 +1031,7 @@ check('a card is one height whatever it holds: the name, up to three details, th
 
     const zoomable = (extra) => quiet(() => server.renderToStaticMarkup(React.createElement(chartModule.ChartView, {
         rows, positions: places, domId: (id) => `c-${id}`, activeId: 'c1', sourceKey: 'k', currentId: 'c1', isRTL: false,
-        showImage: true, showZoom: false, imageUrl: (n) => (n.id === 'p1' ? 'https://org.example/Image/p1' : undefined), label: 'Parent Account', strings,
+        showImage: true, showZoom: false, zoom: 1, onZoom: () => {}, imageUrl: (n) => (n.id === 'p1' ? 'https://org.example/Image/p1' : undefined), label: 'Parent Account', strings,
         canOpenRecord: true, containerProps: { ref: null, tabIndex: 0, 'aria-activedescendant': 'c-c1' }, fill: componentModule.fill,
         onSelect: () => {}, onToggle: () => {}, onRetry: () => {}, onShowAll: () => {}, onOpen: () => {}, ...extra,
     })));
@@ -1044,6 +1044,8 @@ check('a card is one height whatever it holds: the name, up to three details, th
         zoomed.slice(0, 200),
     );
     check('at actual size the canvas carries no transform', !zoomed.includes('scale('));
+    check('the size is the one it is given: the control keeps it, the chart does not', zoomable({ showZoom: true, zoom: 0.8 }).includes('scale(0.8)') && zoomable({ showZoom: true, zoom: 0.8 }).includes('>80%<'));
+    check('given a size with the buttons off, it draws actual size', !zoomable({ zoom: 0.8 }).includes('scale('));
 }
 
 /* ------------------------------------------- 0.4.2: choosing the parent */

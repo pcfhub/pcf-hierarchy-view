@@ -13,7 +13,8 @@
  * 0.4.2 adds two walks: choosing a parent from the keyboard alone — open,
  * search, pick, undo, save, a refusal, Escape and where focus goes after each
  * — against a page that takes the value back as a form does; and the zoom
- * buttons, with the record still in the middle. Real presses through the DevTools protocol (`dev/keys.js`, the
+ * buttons, with the record still in the middle. 0.4.3 adds the two together:
+ * the zoom is still there after a parent is chosen. Real presses through the DevTools protocol (`dev/keys.js`, the
  * template's), against `dev/preview.html` on a spare port.
  *
  * Exits 1 on any failure. Needs a build: `npm run build` first.
@@ -277,6 +278,83 @@ async function zoomWalk(chrome, port) {
     check('Fit to width leaves nothing to scroll', [z.scrolls, parseInt(z.level, 10) < 100], [false, true]);
 }
 
+/**
+ * The chooser takes the chart's place and the new tree takes the old one's, so
+ * the chart is drawn anew each time; the size the person chose is not part of
+ * what starts over (0.4.2 went back to 100%).
+ */
+async function zoomKeptWalk(chrome, port) {
+    const READ = `(() => {
+        const level = document.querySelector('.HierarchyView-zoomLevel');
+        const me = document.querySelector('.HierarchyView-node--current');
+        const s = document.querySelector('.HierarchyView-chartScroll');
+        if (!level || !me || !s) { return { open: !!document.querySelector('.HierarchyView-chooser'), form: window.__preview.form.value().map((v) => v.id).join() }; }
+        const card = me.getBoundingClientRect();
+        const box = s.getBoundingClientRect();
+        const off = Math.round(Math.abs(card.left + card.width / 2 - (box.left + box.width / 2)));
+        return {
+            open: false, level: level.textContent, card: Math.round(card.width), seen: off <= 1 || s.scrollWidth <= s.clientWidth + 1,
+            form: window.__preview.form.value().map((v) => v.id).join(), name: me.querySelector('.HierarchyView-name').textContent,
+            cards: document.querySelectorAll('.HierarchyView-node').length, unsaved: !!document.querySelector('.HierarchyView-unsaved'),
+        };
+    })()`;
+    const state = (ready) => settled(() => chrome.evaluate(`window.__preview ? ${READ} : null`), (s) => s !== null && ready(s));
+    const drawn = (form) => (s) => s.form === form && s.cards > 2 && s.seen;
+    const shown = (s) => [s.level, s.card, s.seen];
+
+    console.log('\nzoom, and choosing a parent');
+    await chrome.navigate(`http://localhost:${port}/dev/preview.html?layout=chart&width=640&zoom=1&choose=1&depth=2`, 0);
+    await state(drawn('p1'));
+    await press(chrome, 'Tab', { times: 2 });
+    await press(chrome, 'Enter', { times: 2 });
+    let s = await state((x) => x.level === '67%');
+    check('zoomed out to 67%', shown(s), ['67%', 145, true]);
+
+    await press(chrome, 'Tab', { modifiers: ['Shift'] });
+    await press(chrome, 'Enter');
+    await state((x) => x.open);
+    await press(chrome, 'Escape');
+    s = await state(drawn('p1'));
+    check('the chooser opened and shut: still 67%', shown(s), ['67%', 145, true]);
+
+    await press(chrome, 'Enter');
+    await state((x) => x.open);
+    await type(chrome, 'amer');
+    await settled(() => chrome.evaluate("(document.querySelector('.HierarchyView-chooser [role=status]') || {}).textContent"), (t) => t === 'Found: 1');
+    await press(chrome, 'ArrowDown');
+    await press(chrome, 'Enter');
+    s = await state((x) => drawn('o1')(x) && x.unsaved);
+    check('a parent chosen: still 67%, the record in the middle of the new tree', [s.form, ...shown(s)], ['o1', '67%', 145, true]);
+
+    await press(chrome, 'Tab');
+    await press(chrome, 'Enter');
+    s = await state((x) => drawn('p1')(x) && !x.unsaved);
+    check('Undo: still 67%', [s.form, ...shown(s)], ['p1', '67%', 145, true]);
+
+    await press(chrome, 'Enter');
+    await state((x) => x.open);
+    await press(chrome, 'Tab', { modifiers: ['Shift'], times: 2 });
+    await press(chrome, 'Enter');
+    s = await state((x) => drawn('')(x) && x.unsaved);
+    check('No parent: still 67%', [s.form, ...shown(s)], ['', '67%', 145, true]);
+
+    await chrome.evaluate("__preview.open('o1')");
+    s = await state((x) => x.name === 'Contoso Americas' && x.cards > 1);
+    check('another record opens at actual size', [s.name, s.level, s.card], ['Contoso Americas', '100%', 216]);
+
+    // Choosing turned off, and the form's own lookup given another parent: the tree starts over, on the same record.
+    await chrome.navigate(`http://localhost:${port}/dev/preview.html?layout=chart&width=640&zoom=1&depth=2`, 0);
+    await state(drawn('p1'));
+    await press(chrome, 'Tab');
+    await press(chrome, 'Enter', { times: 2 });
+    await state((x) => x.level === '67%');
+    await chrome.evaluate(`document.querySelector('.HierarchyView-chartScroll').dataset.before = '1';
+        __preview.form.take({ value: [{ id: 'o1', name: 'Contoso Americas', entityType: 'account' }] }); __preview.paint();`);
+    await settled(() => chrome.evaluate("!!document.querySelector('.HierarchyView-chartScroll:not([data-before])')"), (fresh) => fresh);
+    s = await state(drawn('o1'));
+    check('the standard lookup changed beside it: drawn anew, still 67%', shown(s), ['67%', 145, true]);
+}
+
 async function main() {
     const spare = http.createServer();
     await new Promise((resolve) => spare.listen(0, resolve));
@@ -293,6 +371,7 @@ async function main() {
         await chooseWalk(chrome, port, true);
         await chooseWalk(chrome, port, false);
         await zoomWalk(chrome, port);
+        await zoomKeptWalk(chrome, port);
         const errors = await chrome.evaluate('(window.__pageErrors || []).length');
         check('no page errors', errors, 0);
     } finally {

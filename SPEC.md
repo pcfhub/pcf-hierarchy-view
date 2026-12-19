@@ -296,6 +296,12 @@ name of four or more words one initial ("C").
 
 ## Not verified
 
+- **0.4.3's kept zoom, on a form.** The zoom used to live in the chart, which
+  leaves the page while the chooser is open and while a new tree loads, so each
+  choice, *Undo* and *Cancel* put it back to 100% — seen on the live demo of
+  0.4.2, and missed by W12, which zoomed and chose nothing. It is the control's
+  now, per record. Checked with real keys in the preview (`npm run keys`, *zoom,
+  and choosing a parent*) and in the hub's harness.
 - **A second copy of the lookup on the same form** following a parent chosen
   here (H2 had one copy to look at).
 - **The chooser under a screen reader.** Its rows are the same tree pattern, its

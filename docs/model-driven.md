@@ -132,7 +132,8 @@ put it. The form itself never scrolls under it.
 
 With **Zoom buttons** on, four buttons sit above it: smaller, the current size
 (press it for actual size), larger, and **Fit to width**. Zooming keeps what is
-in the middle of the view where it is.
+in the middle of the view where it is, and giving the record another parent keeps
+the zoom.
 
 ## Pictures
 

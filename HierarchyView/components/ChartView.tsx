@@ -34,6 +34,9 @@ export interface ChartProps {
     showImage: boolean;
     /** 0.4.2: the zoom buttons over the chart. Off, the chart is drawn exactly as 0.3 drew it. */
     showZoom: boolean;
+    /** The zoom, 1 for actual size. Held by the control: this chart is drawn anew each time a parent is chosen. */
+    zoom: number;
+    onZoom: (next: number) => void;
     imageUrl: (node: VisibleRow['node']) => string | undefined;
     label: string;
     strings: Strings;
@@ -86,9 +89,8 @@ export function ChartView(props: ChartProps): React.ReactElement {
      */
     const touched = React.useRef(false);
     const lastSet = React.useRef<number | null>(null);
-    const [zoom, setZoom] = React.useState(1);
     // Turned off while zoomed, the chart must not stay at a size nobody can change back.
-    const scale = props.showZoom ? zoom : 1;
+    const scale = props.showZoom ? props.zoom : 1;
     const details = rows.reduce((most, row) => Math.max(most, row.node.details.filter((d) => d.text !== '').length), 0);
     const height = cardHeight(details, showImage);
 
@@ -175,7 +177,7 @@ export function ChartView(props: ChartProps): React.ReactElement {
         if (element && touched.current) {
             middle.current = keepMiddle(element.scrollLeft, viewWidth, total, scale, next);
         }
-        setZoom(next);
+        props.onZoom(next);
     };
 
     React.useLayoutEffect(() => {

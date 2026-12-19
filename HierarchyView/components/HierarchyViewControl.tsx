@@ -165,6 +165,15 @@ export function HierarchyViewControl(props: IProps): React.ReactElement | null {
     const [choosing, setChoosing] = React.useState(false);
     const chooseButton = React.useRef<HTMLButtonElement>(null);
     /*
+     * The org chart's zoom, kept here because the chart does not last: the
+     * chooser takes its place, and a new parent starts the tree over (0.4.2
+     * held it in the chart, and went back to 100% each time). It belongs to
+     * the record, not to `sourceKey`: with choosing off the key carries the
+     * parent, and the form's own lookup can change that beside this control.
+     */
+    const [zoomed, setZoomed] = React.useState({ recordId: props.currentId, zoom: 1 });
+    const zoom = zoomed.recordId === props.currentId ? zoomed.zoom : 1;
+    /*
      * The tree follows the form's value and nothing else. A parent just chosen
      * comes back in a pass about a tenth of a second later (H2), and a copy
      * held here meanwhile would be wrong for good the day a form script puts
@@ -363,6 +372,8 @@ export function HierarchyViewControl(props: IProps): React.ReactElement | null {
                         isRTL={props.isRTL}
                         showImage={props.showImage}
                         showZoom={props.showZoom}
+                        zoom={zoom}
+                        onZoom={(next) => setZoomed({ recordId: props.currentId, zoom: next })}
                         imageUrl={(node) => pictureUrl(node.image, props.clientUrl)}
                         label={props.label}
                         strings={strings}
